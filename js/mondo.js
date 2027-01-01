@@ -71,18 +71,17 @@ const neve = (x, y, z) => Math.max(liscia(-62, -98, z + (frattale(x * .05, z * .
 // --- materiali
 const U = G.U;
 const frasca = (o, vento = .02) => G.materiale(o, { chiave: 'frasca' + vento, vertice: `transformed.x += sin(uTempo*1.7 + w0.x*.35 + w0.z*.2) * ${vento.toFixed(3)} * max(0., position.y);`, colore: 'vec4 a=tre(uTrama,vPM*.5,normalize(vNM)); diffuseColor.rgb*=.6+.8*a.r;' });
-const tinta = (c, x = {}) => new THREE.MeshLambertMaterial({ color: c, ...x });
 
 // unisce geometrie colorate in una sola (posizione, normale, colore)
 function fondi(pezzi) {
-  const P = [], N = [], K = [];
+  const P = [], N = [], K = [], Q = [];
   for (const [g0, colore, matrice] of pezzi) {
     const g = g0.index ? g0.toNonIndexed() : g0.clone(); if (matrice) g.applyMatrix4(matrice);
     P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array);
-    const c = C(colore); for (let i = 0; i < g.attributes.position.count; i++) K.push(c.r, c.g, c.b);
+    const c = C(colore); for (let i = 0; i < g.attributes.position.count; i++) K.push(c.r, c.g, c.b); const q = Grafica.materia(colore); for (let i = 0; i < g.attributes.position.count; i++) Q.push(q[0], q[1]);
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('aMateria', new THREE.Float32BufferAttribute(Q, 2));
   return g;
 }
 const M = (x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) =>
@@ -259,12 +258,12 @@ function crea(scena, leggero) {
   const gLegna = fondi([[cil, '#7d5a42', M(0, .14, 0, .12, 1.4, .12, 0, .2, 1.57)], [cil, '#8d6a50', M(.05, .14, .28, .1, 1.2, .1, 0, -.3, 1.57)], [cil, '#6d4c38', M(0, .34, .13, .1, 1.3, .1, 0, .5, 1.57)]]);
   const gSelce = fondi([[masso, '#3f4450', M(0, .2, 0, .42, .34, .36)], [masso, '#5d6675', M(.35, .13, .2, .25, .2, .22)], [masso, '#c9ced6', M(-.05, .4, .05, .2, .1, .16)]]);
   const gErba = fondi([...Array.from({ length: 6 }, (_, i) => [cono, '#5f8f5a', M(Math.cos(i) * .15, .25, Math.sin(i) * .15, .06, .6, .03, Math.sin(i) * .5, 0, -Math.cos(i) * .5)]), ...Array.from({ length: 5 }, (_, i) => [pallina, '#8fd3e8', M(Math.cos(i * 1.3) * .25, .55 + (i % 2) * .15, Math.sin(i * 1.3) * .25, .1)])]);
-  const nodi = [], metti = (tipo, geo, n, dove) => { let t = 0, c = 0; while (c < n && t++ < n * 60) { const x = caso(-165, 165), z = caso(-165, 120); if (!dove(x, z) || Math.hypot(x - V.x, z - V.z) < 12 || ostacoli.some(o => Math.hypot(o.x - x, o.z - z) < o.r + .8)) continue; c++; aggiungi(tipo, geo, x, z); } }, aggiungi = (tipo, geo, x, z) => { const m = ombra(new THREE.Mesh(geo, matC)); m.position.set(x, quota(x, z), z); m.rotation.y = caso(6.28); scena.add(m); nodi.push({ tipo, x, z, m, attesa: 0 }); };
+  const nodi = [], metti = (tipo, geo, n, dove) => { let t = 0, c = 0; while (c < n && t++ < n * 60) { const x = caso(-165, 165), z = caso(-165, 120); if (!dove(x, z) || Math.hypot(x - V.x, z - V.z) < 12 || ['radura', 'lupi', 'prigione'].some(k => Math.hypot(x - LUOGHI[k].x, z - LUOGHI[k].z) < 7) || ostacoli.some(o => Math.hypot(o.x - x, o.z - z) < o.r + .8)) continue; c++; aggiungi(tipo, geo, x, z); } }, aggiungi = (tipo, geo, x, z) => { const m = ombra(new THREE.Mesh(geo, matC)); m.position.set(x, quota(x, z), z); m.rotation.y = caso(6.28); scena.add(m); nodi.push({ tipo, x, z, m, attesa: 0 }); };
   for (const [x, z] of [[-6, 70], [12, 75], [20, 62], [-10, 50], [24, 48], [-22, 42], [32, 72]]) aggiungi('legna', gLegna, x, z); for (const [x, z] of [[0, 78], [-14, 62], [26, 70], [14, 44], [-30, 52]]) aggiungi('selce', gSelce, x, z);
   const t0 = (x, z) => quota(x, z) > 1.4 && distFiume(x, z) > 4 && pendenza(x, z) < .8; metti('legna', gLegna, 62, t0); metti('selce', gSelce, 46, (x, z) => t0(x, z) && distSentiero(x, z) < 34); metti('erbe', gErba, 44, (x, z) => t0(x, z) && freddo(x, z) < .5);
   // disegni perduti: pietre dipinte da trovare
   const gPietra = fondi([[masso, '#d8c6a8', M(0, 0, 0, .42, .55, .2)], [pallina, OCRA, M(0, -.03, .17, .13, .15, .06)], ...Array.from({ length: 5 }, (_, i) => [cubo, OCRA, M(Math.cos(-2.5 + i * .46) * -.19, .1 + Math.sin(.6 + i * .5) * .12, .17, .045, .17, .05, 0, 0, .7 - i * .35)])]);
-  const pietre = [[30, 92], [-62, 74], [-142, 22], [-70, -56], [128, 44], [82, -10], [36, -96], [112, -84]].map(([x, z], i) => { const m = new THREE.Mesh(gPietra, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#4a2410' })); m.position.set(x, Math.max(.6, quota(x, z)) + 1.1, z); scena.add(m); return { i, m }; }); animati.push(t => pietre.forEach(q => { q.m.rotation.y = t * 1.4 + q.i; }));
+  const pietre = [[30, 92], [-62, 74], [-142, 22], [-70, -56], [128, 44], [82, -10], [36, -96], [112, -84]].map(([x, z], i) => { const m = new THREE.Mesh(gPietra, G.misto({ emissive: '#4a2410' })); m.position.set(x, Math.max(.6, quota(x, z)) + 1.1, z); scena.add(m); return { i, m }; }); animati.push(t => pietre.forEach(q => { q.m.rotation.y = t * 1.4 + q.i; }));
 
   // ----- collisioni
   function risolvi(p, r, piedi) { for (const o of ostacoli) { const dx = p.x - o.x, dz = p.z - o.z, R = o.r + r, d2 = dx * dx + dz * dz; if (d2 < R * R && piedi < o.y1 - .3) { const d = Math.sqrt(d2) || .01; p.x = o.x + dx / d * R; p.z = o.z + dz / d * R; } } }

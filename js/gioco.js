@@ -13,10 +13,11 @@ const luceTorcia = new THREE.PointLight('#ff9a45', 0, 26, 1.6); luceTorcia.posit
 const mondo = Mondo.crea(scena, TOUCH), { U, S } = mondo;
 function misura() { rend.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); post.misura(); } addEventListener('resize', misura); misura();
 const col = h => new THREE.Color(h), NEB = { g: col('#b9c6d2'), a: col('#d99a72'), n: col('#0f1b2d') }, LU = { g: col('#ffe9c8'), a: col('#ff9a58'), n: col('#86a8de') }, dirSole = new V3(0, 1, 0); let notte = 0, alba = 0;
+const riflessi = G.ambiente(rend, scena);
 function aggLuce(h) {
   notte = h > 12 ? liscia(19.4, 21, h) : 1 - liscia(4.6, 6.2, h); alba = Math.max(1 - Math.abs(h - 6.6) / 1.9, 1 - Math.abs(h - 18.7) / 1.9, 0); const a = (h - 6) / 13 * Math.PI;
   if (notte < .5) dirSole.set(-Math.cos(a) * .9, Math.max(.16, Math.sin(a) * .95), .52).normalize(); else dirSole.set(.45, .62, -.55).normalize();
-  const t = (x, k) => x.copy(k.g).lerp(k.a, alba).lerp(k.n, notte); t(scena.fog.color, NEB); t(sole.color, LU); U.uNebbia.value.copy(scena.fog.color); U.uSole.value.copy(dirSole); U.uNotte.value = notte; U.uAlba.value = alba; emi.intensity = mix(1.75, 2.5, notte); emi.color.set('#cfe0ea').lerp(NEB.a, alba * .4).lerp(col('#5f82bd'), notte); sole.intensity = mix(mix(2.7, 2.2, alba), 1.7, notte) * (Math.abs(notte - .5) < .5 ? Math.abs(notte - .5) * 2 : 1);
+  const t = (x, k) => x.copy(k.g).lerp(k.a, alba).lerp(k.n, notte); t(scena.fog.color, NEB); t(sole.color, LU); U.uNebbia.value.copy(scena.fog.color); U.uSole.value.copy(dirSole); U.uNotte.value = notte; U.uAlba.value = alba; emi.intensity = mix(1.75, 2.5, notte) * (G.PBR ? mix(.42, .62, notte) : 1); riflessi(); emi.color.set('#cfe0ea').lerp(NEB.a, alba * .4).lerp(col('#5f82bd'), notte); sole.intensity = mix(mix(G.PBR ? 3.2 : 2.7, G.PBR ? 2.7 : 2.2, alba), 1.7, notte) * (Math.abs(notte - .5) < .5 ? Math.abs(notte - .5) * 2 : 1);
 }
 
 // ---------- peso dei colpi: scossa che decade, attimo di fermo, pan dei suoni
@@ -150,7 +151,7 @@ function manda() { if (!comp || comp.stanco > 0) { fx.vuoto(); return; } const d
 
 // ---------- armi
 const arma = Animali.inMano(), A = arma.parti; arma.visible = false; cam.add(arma); const fiammella = new THREE.Mesh(G.gFiamma, G.fiamma()); { fiammella.frustumCulled = false; fiammella.position.set(0, .4, -.14); A.torcia.add(fiammella); }
-const mAc = new THREE.MeshLambertMaterial({ vertexColors: true }), colpi = [], aTerra = [], eMira = new THREE.Euler(0, 0, 0, 'YXZ'), dirCam = () => new V3(0, 0, -1).applyEuler(eMira.set(gioc.pitch, gioc.yaw, 0)), nomeMano = ['mani', 'clava', 'arco', 'lancia', 'torcia'];
+const mAc = G.misto(), colpi = [], aTerra = [], eMira = new THREE.Euler(0, 0, 0, 'YXZ'), dirCam = () => new V3(0, 0, -1).applyEuler(eMira.set(gioc.pitch, gioc.yaw, 0)), nomeMano = ['mani', 'clava', 'arco', 'lancia', 'torcia'];
 const possibile = i => i === 0 || (i === 1 && ha('clava')) || (i === 2 && ha('arco')) || (i === 3 && st.lance > 0) || (i === 4 && (st.torce > 0 || gioc.fiamma > 0));
 function cambia(i) { if (i === mano || gioc.colpoT > 0) return; if (!possibile(i)) { fx.vuoto(); return; } mano = i; gioc.tira = 0; fx.tic(); if (i === 4 && gioc.fiamma <= 0) { st.torce--; gioc.fiamma = 100; fx.fiamma(); } }
 const ruota = s => { let i = mano; for (let k = 0; k < 5; k++) { i = (i + s + 5) % 5; if (i && possibile(i)) break; } cambia(i); };

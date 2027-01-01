@@ -17,6 +17,7 @@ const PERSONE = {
   tor1: { h: 1.78, pelle: '#c0967e', capelli: '#8b9097', taglio: 'cappuccio', veste: '#5c7385', pelo: '#dfe7ee', segno: '#2f78a8', armi: 'lancia' },
   tor2: { h: 1.92, pelle: '#b98c74', capelli: '#5b5f68', taglio: 'cappuccio', veste: '#41525f', pelo: '#aebccb', segno: '#2f78a8', armi: 'clava', grosso: 1.24, barba: '#5b5f68' }
 };
+for (const k in PERSONE) G.MATERIE[PERSONE[k].pelle] = [.5, 1]; G.MATERIE['#a5714f'] = [.5, 1];
 function ricetta(o) {
   const g = o.grosso || 1, W = o.donna ? .92 : 1, v = o.veste, pe = o.pelo, sk = o.pelle, hr = o.capelli;
   const corpo = [[Cn(.2 * g * W, .25 * g * W), v, M(0, 1.14, 0, 1, .56, .72)], [Cn(.25 * g * W, .34 * g), v, M(0, .78, 0, 1, .42, .8)], [L, sk, M(0, 1.47, 0, .075, .16, .075)], [L, '#4b2f22', M(0, .92, 0, .265 * g * W, .07, .2 * g)]];
