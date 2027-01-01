@@ -31,6 +31,8 @@ B si accuccia, dorsali per compagno e cura, Select apre la sacca. Su telefono e 
 Dalle Opzioni si sceglie la qualità: Alta (predefinita su computer), Media o Bassa (predefinita su telefono).
 In Alta e Media i materiali sono fisici (PBR): ogni materia ha la sua ruvidità, il rilievo viene da mappe di normali
 e i riflessi da una mappa del cielo che segue l'ora del giorno. In Bassa si usano materiali più leggeri.
+Piante, creature, risorse, frecce e fuochi usano il GPU instancing: i pezzi uguali si disegnano in un solo comando
+(`istanze()` in `js/grafica.js`); gli oggetti fissi sono uniti per zona.
 Tutte le trame sono calcolate all'avvio: non ci sono immagini esterne.
 
 ## Voci e sottotitoli

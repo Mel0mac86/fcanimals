@@ -65,14 +65,14 @@ function materiale(opz, { chiave, vertice = '', colore = '', normale = '', fine 
   const m = new THREE[tipo](opz);
   m.onBeforeCompile = s => {
     comuni(s); Object.assign(s.uniforms, uniformi);
-    s.vertexShader = `uniform float uTempo; varying vec3 vPM, vNM, vPO, vNO, vAX, vAY, vAZ; attribute vec2 aMateria; varying vec2 vMateria; ${pV}\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = `uniform float uTempo; varying vec3 vPM, vNM, vPO, vNO, vAX, vAY, vAZ; attribute vec2 aMateria; varying vec2 vMateria; attribute float aLampo; varying float vLampo; ${pV}\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vPO=position; vNO=normal; mat4 mm=modelMatrix;
       #ifdef USE_INSTANCING
         mm=modelMatrix*instanceMatrix;
       #endif
       vec3 w0=mm[3].xyz; vNM=mat3(mm)*normal; ${vertice}
-      vPM=(mm*vec4(transformed,1.)).xyz; vMateria=aMateria; mat3 mv3=mat3(viewMatrix)*mat3(mm); vAX=normalize(mv3[0]); vAY=normalize(mv3[1]); vAZ=normalize(mv3[2]);`);
-    s.fragmentShader = `uniform sampler2D uTrama; uniform float uTempo; uniform sampler2D uRilievo; varying vec3 vPM, vNM, vPO, vNO, vAX, vAY, vAZ; varying vec2 vMateria; float gAlt=0., gRuv=.85, gOmb=1., gRif=1.; ${RILIEVO} ${PENDENZA} ${pF}\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${colore}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normale}`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(gRuv,.045,1.);').replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=gOmb; reflectedLight.indirectSpecular*=gOmb*gOmb*gRif; reflectedLight.directSpecular*=gOmb;').replace('#include <opaque_fragment>', `${fine}\n#include <opaque_fragment>`);
+      vPM=(mm*vec4(transformed,1.)).xyz; vMateria=aMateria; vLampo=aLampo; mat3 mv3=mat3(viewMatrix)*mat3(mm); vAX=normalize(mv3[0]); vAY=normalize(mv3[1]); vAZ=normalize(mv3[2]);`);
+    s.fragmentShader = `uniform sampler2D uTrama; uniform float uTempo; uniform sampler2D uRilievo; varying vec3 vPM, vNM, vPO, vNO, vAX, vAY, vAZ; varying vec2 vMateria; varying float vLampo; float gAlt=0., gRuv=.85, gOmb=1., gRif=1.; ${RILIEVO} ${PENDENZA} ${pF}\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${colore}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normale}`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(gRuv,.045,1.);').replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=gOmb; reflectedLight.indirectSpecular*=gOmb*gOmb*gRif; reflectedLight.directSpecular*=gOmb;').replace('#include <opaque_fragment>', `${fine}\noutgoingLight+=vec3(vLampo);\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => chiave; return m;
 }
@@ -125,8 +125,8 @@ const pelo = (densita, o = {}) => materiale({ vertexColors: true, ...o }, { chia
 
 // ---------- fiamme: pannelli che guardano la camera
 const gFiamma = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
-const fiamma = () => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTempo: U.uTempo, uS: { value: Math.random() * 50 } }, vertexShader: 'varying vec2 u; void main(){ u=uv; vec4 c=modelMatrix*vec4(0.,0.,0.,1.); float s=length(modelMatrix[0].xyz), a=length(modelMatrix[1].xyz); vec3 d=cameraPosition-c.xyz; vec3 r=normalize(vec3(d.z,0.,-d.x)); gl_Position=projectionMatrix*viewMatrix*vec4(c.xyz+r*position.x*s*1.9+vec3(0.,position.y*a*2.5,0.),1.); }',
-  fragmentShader: `varying vec2 u; uniform float uTempo,uS; ${RUMORE} void main(){ float t=uTempo+uS; vec2 p=vec2(u.x-.5,u.y); p.x+=(f2(vec2(u.x*3.,u.y*2.4-t*1.7)+uS)-.5)*.42*u.y; float n=f2(vec2(p.x*5.,u.y*3.2-t*2.3)+uS*3.); float l=.34*pow(1.-u.y,.62)*smoothstep(-.02,.13,u.y); float d=1.-smoothstep(l*.25,l,abs(p.x)+n*.17*u.y); d*=smoothstep(1.,.45,u.y+n*.45); vec3 c=mix(vec3(1.5,.16,.01),vec3(2.9,1.05,.14),smoothstep(.15,.65,d)); c=mix(c,vec3(3.6,2.5,.95),smoothstep(.62,1.,d)*(1.-u.y)); gl_FragColor=vec4(c*d,d);
+const fiamma = () => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTempo: U.uTempo, uS: { value: Math.random() * 50 } }, vertexShader: 'varying vec2 u; varying float vS; uniform float uS; void main(){ u=uv; mat4 mm=modelMatrix; vS=uS;\n#ifdef USE_INSTANCING\n mm=modelMatrix*instanceMatrix; vS=fract(mm[3].x*.37+mm[3].z*.73)*50.;\n#endif\n vec4 c=mm*vec4(0.,0.,0.,1.); float s=length(mm[0].xyz), a=length(mm[1].xyz); vec3 d=cameraPosition-c.xyz; vec3 r=normalize(vec3(d.z,0.,-d.x)); gl_Position=projectionMatrix*viewMatrix*vec4(c.xyz+r*position.x*s*1.9+vec3(0.,position.y*a*2.5,0.),1.); }',
+  fragmentShader: `varying vec2 u; varying float vS; uniform float uTempo; ${RUMORE} void main(){ float uS=vS, t=uTempo+uS; vec2 p=vec2(u.x-.5,u.y); p.x+=(f2(vec2(u.x*3.,u.y*2.4-t*1.7)+uS)-.5)*.42*u.y; float n=f2(vec2(p.x*5.,u.y*3.2-t*2.3)+uS*3.); float l=.34*pow(1.-u.y,.62)*smoothstep(-.02,.13,u.y); float d=1.-smoothstep(l*.25,l,abs(p.x)+n*.17*u.y); d*=smoothstep(1.,.45,u.y+n*.45); vec3 c=mix(vec3(1.5,.16,.01),vec3(2.9,1.05,.14),smoothstep(.15,.65,d)); c=mix(c,vec3(3.6,2.5,.95),smoothstep(.62,1.,d)*(1.-u.y)); gl_FragColor=vec4(c*d,d);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   }` }); return m; };
@@ -149,6 +149,39 @@ function ambiente(rend, scena) {
   if (!PBR) return () => {}; const gen = new THREE.PMREMGenerator(rend), sc = new THREE.Scene(), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, uniforms: U, vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec3 d; ${CIELO} void main(){ vec3 v=normalize(d); vec3 c=volta(v); vec3 suolo=mix(mix(vec3(.17,.14,.09),vec3(.20,.11,.07),uAlba),vec3(.010,.014,.022),uNotte); c=mix(suolo,c,smoothstep(-.06,.05,v.y)); c=mix(c,uNebbia,exp(-abs(v.y)*9.)*.55); gl_FragColor=vec4(min(c,vec3(4.)),1.); }` }); m.onBeforeCompile = () => {}; sc.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), m));
   let rt = null, chiave = ''; return () => { const k = [U.uNotte.value, U.uAlba.value, U.uSole.value.x, U.uSole.value.y].map(v => Math.round(v * 14)).join(); if (k === chiave) return; chiave = k; const n = gen.fromScene(sc, 0, .1, 40); scena.environment = n.texture; if (rt) rt.dispose(); rt = n; };
+}
+
+// ---------- unione degli oggetti fissi: stessa materia e stessa zona, un solo comando di disegno
+function unisci(scena, lato = 64) {
+  const g = new Map(); for (const m of [...scena.children]) if (m.userData.fisso && !m.children.length) { m.updateMatrixWorld(true); const k = m.material.uuid + Math.floor((m.position.x + 230) / lato) + ',' + Math.floor((m.position.z + 230) / lato); g.has(k) ? g.get(k).push(m) : g.set(k, [m]); }
+  for (const l of g.values()) { const A = {}; for (const m of l) { const q = m.geometry.clone().applyMatrix4(m.matrixWorld); for (const n of ['position', 'normal', 'color', 'aMateria']) (A[n] ||= []).push(q.attributes[n]); scena.remove(m); m.geometry.dispose(); }
+    const u = new THREE.BufferGeometry(); for (const n in A) { const d = new Float32Array(A[n].reduce((t, a) => t + a.array.length, 0)); let o = 0; for (const a of A[n]) { d.set(a.array, o); o += a.array.length; } u.setAttribute(n, new THREE.BufferAttribute(d, A[n][0].itemSize)); }
+    const m = new THREE.Mesh(u, l[0].material); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scena.add(m); }
+}
+
+// ---------- instancing dei pezzi mobili. Ogni pezzo e' un Object3D leggero: a ogni fotogramma le sue
+// coordinate finiscono nel "secchio" della sua forma, e la scheda grafica disegna il secchio in un colpo solo
+const secchi = new Map(), attori = new Set(), tronco = new THREE.Frustum(), mVP = new THREE.Matrix4(), palla = new THREE.Sphere();
+function pezzo(geo, mat, ombra = true) { const o = new THREE.Object3D(); o.geo = geo; o.mat = mat; o.ombra = ombra; return o; }
+function registra(radice, raggio, lampo = null) { const parti = []; radice.traverse(o => { if (o.geo) parti.push(o); }); const a = { radice, raggio, lampo, parti, fuori: 0 }; attori.add(a); return a; }
+function secchio(scena, o, ombra) { // chi e' lontano sta in un secchio senza ombra
+  const ch = o.mat.uuid + ombra; let m = secchi.get(ch); if (!m) secchi.set(ch, m = new Map()); let s = m.get(o.geo); if (s && s.n < s.cap) return s;
+  const cap = s ? s.cap * 2 : 8, g = new THREE.BufferGeometry(); for (const n in o.geo.attributes) g.setAttribute(n, o.geo.attributes[n]); if (o.geo.index) g.setIndex(o.geo.index); const lam = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); lam.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aLampo', lam);
+  const im = new THREE.InstancedMesh(g, o.mat, cap); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.castShadow = ombra; im.receiveShadow = true; im.matrixAutoUpdate = false; im.onBeforeShadow = () => { im.count = im.userData.n; }; im.onBeforeRender = () => { im.count = im.userData.v; }; const nuovo = { im, lam, cap, n: 0, v: 0 };
+  if (s) { im.instanceMatrix.array.set(s.im.instanceMatrix.array); lam.array.set(s.lam.array); nuovo.n = s.n; nuovo.v = s.v; scena.remove(s.im); s.im.dispose(); } scena.add(im); m.set(o.geo, nuovo); return nuovo;
+}
+function istanze(scena, cam) {
+  tronco.setFromProjectionMatrix(mVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const m of secchi.values()) for (const s of m.values()) s.n = 0;
+  const metti = (a, vista) => { const l = a.lampo ? a.lampo.r : 0, d = palla.center.setFromMatrixPosition(a.radice.matrixWorld).distanceToSquared(cam.position), lontano = d > 484, conOmbra = d < 3600; for (const o of a.parti) { if (!o.visible || (!vista && !o.ombra) || (lontano && o.minuto)) continue; const s = secchio(scena, o, o.ombra && conOmbra); s.im.instanceMatrix.array.set(o.matrixWorld.elements, s.n * 16); s.lam.array[s.n++] = l; } };
+  const dopo = [];
+  for (const a of attori) {
+    let q = a.radice, ok = true; while (q.parent) { if (!q.visible) ok = false; q = q.parent; } if (q !== scena) { if (++a.fuori > 900) attori.delete(a); continue; } a.fuori = 0; if (!ok || !a.radice.visible) continue;
+    palla.center.setFromMatrixPosition(a.radice.matrixWorld); palla.center.y += a.raggio * .4; palla.radius = a.raggio; const d = palla.center.distanceToSquared(cam.position); if (a.lim && d > a.lim * a.lim) continue;
+    if (tronco.intersectsSphere(palla)) metti(a, true); else if (d < 3600) dopo.push(a);
+  }
+  for (const m of secchi.values()) for (const s of m.values()) s.v = s.n; // fin qui i visibili; i prossimi servono solo alle ombre
+  for (const a of dopo) metti(a, false);
+  for (const m of secchi.values()) for (const s of m.values()) { s.im.visible = s.n > 0; s.im.count = s.n; s.im.userData.n = s.n; s.im.userData.v = s.v || 0; if (s.n) s.im.instanceMatrix.needsUpdate = s.lam.needsUpdate = true; }
 }
 
 // ---------- effetti finali: occlusione, raggi di sole, bagliore, tono, vignettatura
@@ -175,5 +208,5 @@ function finale(rend) {
     mFine.uniforms.px.value.set(1 / ao.width, 1 / ao.height); mFine.uniforms.uT.value = U.uTempo.value % 10; fa(mFine, null); rend.shadowMap.autoUpdate = auto;
   } };
 }
-window.Grafica = { U, qualita, PBR, MATERIE, materia, ambiente, RUMORE, CIELO, comuni, materiale, misto, corpo, roccia, corteccia, fronda, ghiaccio, terreno, foglieBetulla, ramoAbete, cespo, carte, abete, smussa, gusci, pelo, GUSCI, fiamma, gFiamma, vicino, finale };
+window.Grafica = { unisci, pezzo, registra, istanze, U, qualita, PBR, MATERIE, materia, ambiente, RUMORE, CIELO, comuni, materiale, misto, corpo, roccia, corteccia, fronda, ghiaccio, terreno, foglieBetulla, ramoAbete, cespo, carte, abete, smussa, gusci, pelo, GUSCI, fiamma, gFiamma, vicino, finale };
 })();
