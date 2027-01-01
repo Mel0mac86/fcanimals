@@ -11,7 +11,7 @@ from mediapipe.tasks.python import BaseOptions, vision
 def punti(L, im):  # se il viso e' piccolo si ritaglia la parte alta
     for box in ((0, 0, im.width, im.height), (0, 0, im.width, im.height // 2), (im.width // 6, 0, im.width * 5 // 6, im.height // 3)):
         c = im.crop(box); z = max(1, 700 / max(c.size)); q = c.resize((int(c.width * z), int(c.height * z)), Image.LANCZOS); r = L.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(np.asarray(q))))
-        if r.face_landmarks: return [[round(p.x * c.width + box[0], 2), round(p.y * c.height + box[1], 2)] for p in r.face_landmarks[0]]
+        if r.face_landmarks: return [[round(p.x * c.width + box[0], 2), round(p.y * c.height + box[1], 2), round(p.z * c.width, 2)] for p in r.face_landmarks[0]]
 if __name__ == '__main__':
     cart = pathlib.Path(sys.argv[1]); L = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(base_options=BaseOptions(model_asset_path=sys.argv[2]), min_face_detection_confidence=.15))
     for p in sorted(cart.glob('*.png')):

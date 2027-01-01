@@ -7,8 +7,9 @@ Accanto a ogni PNG ci puo' essere <nome>_<vista>.npy, la sua profondita' (Depth 
 """
 import base64, io, json, pathlib, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage as nd
+from scipy.interpolate import griddata
 RADICE = pathlib.Path(__file__).resolve().parent.parent
 # pari: viste portate alla stessa altezza del fronte; h: statura in metri; testa: centro del viso, viso: altezza dal mento all'attaccatura (frazioni della figura di fronte, dall'alto);
 # busto: (centro del viso x, y, altezza del viso) in frazioni del ritratto; k: correzioni di scala; sella: quanto si abbassa in groppa
@@ -38,9 +39,18 @@ def simile(a, b):  # similitudine che porta i punti a sui punti b: (scala, rotaz
 def sposta(im, m, t, dim):  # applica la similitudine a un'immagine
     i = 1 / m; j = -t * i; return im.transform(dim, Image.AFFINE, (i.real, -i.imag, j.real, i.imag, i.real, j.imag), Image.BICUBIC)
 FERMI = [33, 133, 263, 362, 168, 6, 1, 4, 127, 356, 234, 454]  # angoli degli occhi, naso, tempie
+BX, BY = 96, 112  # griglia del mezzo busto
+OVALE = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
+def volume(p, al, T3, collo, mpx, dim):  # il mezzo busto come solido: testa rotonda, viso dai punti 3D, corpo gonfio; z in metri
+    h, w = al.shape; dentro = al > .5; d = nd.distance_transform_edt(dentro) * mpx; tondo = lambda r: np.sqrt(np.clip(1 - (1 - np.minimum(d / r, 1)) ** 2, 0, 1)); yo = int(T3[[33, 263], 1].mean()); riga = np.flatnonzero(dentro[yo]); rt = np.clip((riga.max() - riga.min()) / 2 * mpx, .07, .125)
+    npy = p.with_suffix('.npy'); D = np.load(npy) if npy.exists() else np.zeros_like(al); i = nd.distance_transform_edt(~nd.binary_erosion(dentro, iterations=4), return_distances=False, return_indices=True); D = D[tuple(i)]; lo, hi = np.percentile(D[dentro], [3, 98]); D = np.clip((D - lo) / max(hi - lo, 1e-4), -.1, 1.1)
+    Y = np.arange(h)[:, None] / h; te = 1 - np.clip((Y - collo + .02) / .10, 0, 1); te = te * te * (3 - 2 * te); testa = rt * tondo(rt) * .95; corpo = .10 * tondo(.13) + .15 * D * tondo(.04); ov = T3[OVALE]; M = Image.new('L', (w, h)); ImageDraw.Draw(M).polygon([tuple(q[:2]) for q in ov], fill=255); fh = np.linalg.norm(T3[10, :2] - T3[152, :2]); M = nd.gaussian_filter(nd.binary_erosion(np.asarray(M) > 0, iterations=int(fh * .05)).astype(np.float32), fh * .045)
+    gy, gx = np.mgrid[0:h:2, 0:w:2]; f = griddata(T3[:468, :2], -T3[:468, 2] * mpx, (gx, gy), 'linear'); f = np.where(np.isnan(f), 0, f); f = nd.zoom(nd.gaussian_filter(f, fh * .008), 2, order=1)[:h, :w]; rif = -ov[:, 2].mean() * mpx; base = testa[np.clip(ov[:, 1].astype(int), 0, h - 1), np.clip(ov[:, 0].astype(int), 0, w - 1)].mean(); viso = base + (f - rif) * 1.05; testa = testa * (1 - M) + viso * M; z = np.maximum(testa * te + corpo * (1 - te), 0) * np.minimum(1, d / .012)
+    zs = nd.gaussian_filter(z, fh * .010); lum = nd.gaussian_filter(np.asarray(Image.open(p).convert('L'), np.float32), 1); lum -= nd.gaussian_filter(lum, 8); gy, gx = np.gradient(zs + lum / 255 * .0045, mpx); n = np.stack([-gx, gy, np.ones_like(gx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); ao = np.clip(1 - (nd.gaussian_filter(z, fh * .10) - z) / .05, .45, 1)
+    im = Image.fromarray(np.dstack([(n[..., 0] * .5 + .5) * 255, (n[..., 1] * .5 + .5) * 255, ao * 255]).astype('uint8')).resize(dim, Image.LANCZOS); g = np.asarray(Image.fromarray(zs.astype('float32')).resize((BX + 1, BY + 1), Image.BILINEAR)); return np.clip(np.round(g / .5 * 65535), 0, 65535).astype('<u2'), np.asarray(im)
 def busto(nome, o, cart, viso_m, testa_m):
     """foglio del mezzo busto: quattro pose (riposo, spiega, cuore, mani aperte) e quattro visi (A, E, O, occhi chiusi)"""
-    pu = lambda v: np.array(json.loads((cart / f'{nome}_{v}.json').read_text())); T0 = pu('t0'); rgb, al, b = leggi(cart / f'{nome}_t0.png'); h0, w0 = al.shape; z = 640 / w0; w, h = 640, round(h0 * z); fh = np.linalg.norm(T0[10] - T0[152])
+    pu = lambda v: np.array(json.loads((cart / f'{nome}_{v}.json').read_text()))[:, :2]; T0 = pu('t0'); T3 = np.array(json.loads((cart / f'{nome}_t0.json').read_text())); rgb, al, b = leggi(cart / f'{nome}_t0.png'); h0, w0 = al.shape; z = 640 / w0; w, h = 640, round(h0 * z); fh = np.linalg.norm(T0[10] - T0[152])
     im0 = Image.fromarray(np.dstack([rgb, al * 255]).astype('uint8')); pose = [im0]
     for v in ('t1', 't2', 't3'):
         f = cart / f'{nome}_{v}.png'
@@ -54,7 +64,7 @@ def busto(nome, o, cart, viso_m, testa_m):
         zona = (slice(70, 250), slice(90, 230)); q = (q - q[zona].mean((0, 1))) * np.clip(base[zona].std((0, 1)) / (q[zona].std((0, 1)) + 1e-3), .85, 1.15) + base[zona].mean((0, 1)); pezze.append(Image.fromarray(np.clip(q, 0, 255).astype('uint8')))
     L, A = w * 2, h * 2 + 320; foglio = np.zeros((A, L, 4), np.uint8); norm = np.full((A, L, 3), (128, 128, 255), np.uint8); kb = viso_m / (fh * z); zg = None
     for i, im in enumerate(pose):
-        q = np.asarray(im.resize((w, h), Image.LANCZOS)); x, y = i % 2 * w, i // 2 * h; foglio[y:y + h, x:x + w] = q; f = cart / f'{nome}_t{i}.png'; f = f if f.exists() else cart / f'{nome}_t0.png'; aa = np.asarray(Image.open(f).convert('RGBA'))[..., 3] / 255.; g, nn = rilievo(f, aa.astype(np.float32), (0, 0, w0, h0), (w, h), h * kb); norm[y:y + h, x:x + w] = nn; zg = g if i == 0 else zg
+        q = np.asarray(im.resize((w, h), Image.LANCZOS)); x, y = i % 2 * w, i // 2 * h; foglio[y:y + h, x:x + w] = q; f = cart / f'{nome}_t{i}.png'; f = f if f.exists() else cart / f'{nome}_t0.png'; aa = np.asarray(Image.open(f).convert('RGBA'))[..., 3] / 255.; g, nn = volume(cart / f'{nome}_t0.png' if i == 0 else f, aa.astype(np.float32), T3, float((T0[152][1] + fh * .12) / h0), kb * z, (w, h)); norm[y:y + h, x:x + w] = nn; zg = g if i == 0 else zg
     for i, q in enumerate(pezze): foglio[h * 2:, i * 320:i * 320 + 320, :3] = np.asarray(q); foglio[h * 2:, i * 320:i * 320 + 320, 3] = 255
     pieno = foglio[..., 3] > 8; i = nd.distance_transform_edt(~pieno, return_distances=False, return_indices=True); vic = nd.distance_transform_edt(~pieno) < 10; foglio[..., :3] = np.where(vic[..., None], foglio[..., :3][tuple(i)], 60); im, nr = io.BytesIO(), io.BytesIO(); Image.fromarray(foglio).save(im, 'WEBP', quality=88, method=5, exact=True); Image.fromarray(norm).save(nr, 'WEBP', quality=78, method=5)
     fr = lambda x, y, *d: [round(float(x / w0), 4), round(float(y / h0), 4)] + [round(float(e), 4) for e in d]; occhio = lambda e, i, su, giu: fr(*((T0[e] + T0[i]) / 2), abs(T0[e][0] - T0[i][0]) * .66 / w0, max(abs(T0[su][1] - T0[giu][1]) * 1.5, abs(T0[e][0] - T0[i][0]) * .40) / h0); bo = (T0[0] + T0[17]) / 2; so = [T0[[70, 63, 105, 66, 107]].mean(0), T0[[336, 296, 334, 293, 300]].mean(0)]

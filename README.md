@@ -44,7 +44,7 @@ Per cambiarle: PNG trasparenti `<nome>_<vista>.png` in una cartella, poi `python
 (misure in `strumenti/figure.json`), che scrive `js/figure.js`.
 
 Ogni figura ha anche una mappa di profondità ([Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf), Apache 2.0)
-che diventa rilievo e reagisce alla luce. Nei dialoghi si vede un mezzo busto che recita: `strumenti/volti.py` trova i punti del viso
+che diventa rilievo e reagisce alla luce. Nei dialoghi si vede un mezzo busto con un volume vero: testa rotonda, viso ricostruito dai punti 3D, e una testa che ruota nello spazio mentre recita: `strumenti/volti.py` trova i punti del viso
 ([MediaPipe](https://github.com/google-ai-edge/mediapipe), Apache 2.0), `strumenti/visi.py` ne ricava bocche e palpebre, `strumenti/labiale.py`
 ricava dalle registrazioni la forma delle labbra parola per parola (`js/labiale.js`). Espressione e gesto di ogni battuta stanno in `recita`, in `js/dialoghi.js`.
 
