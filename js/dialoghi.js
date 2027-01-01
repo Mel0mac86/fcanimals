@@ -54,7 +54,12 @@ window.COPIONE = {
   "nb": ["sasso", "Perché non ce l'hanno chiesto?"],
   "nbb": ["lontra", "Forse l'hanno fatto. E forse noi non abbiamo ascoltato."],
   "n4": ["lontra", "Al villaggio ti insegno a cucire una pelliccia. Lassù, sul ghiaccio, ti servirà."],
+  "n5": ["lontra", "E ti mostro come si annoda una rete. Tiene un luccio, e se tiri dritto tiene pure un lupo."],
   "nr": ["lontra", "Il fiume porta giù pezzi di ghiaccio grossi come capanne. L'inverno ha fretta."],
+
+  "m1": ["betulla", "Un vaso è tornato, e allora questo è tuo. Prendi il mio bastone: l'ambra si ricorda ancora del sole."],
+  "m2": ["sasso", "E tu, con che cosa cammini?"],
+  "m3": ["betulla", "Con la testa dura, come sempre. Quando si spegne, portalo vicino al fuoco."],
 
   "h1": ["ghianda", "Sasso! È vero che hai fatto spegnere tutto?"],
   "h2": ["sasso", "È vero, Ghianda. E adesso lo riaccendo."],
@@ -110,10 +115,11 @@ window.COPIONE = {
 "scene": {
   "intro": ["i1", "i2", "i3"],
   "betulla1": ["a1", "a2", "a3", [["sa", "ba"], ["sb", "bb"]], "a4", "a5"],
+  "betulla2": ["m1", "m2", "m3"],
   "betullaR0": ["ar0"], "betullaR1": ["ar1"], "betullaR2": ["ar2"], "betullaR3": ["ar3"],
   "corno1": ["o1", "o2", "o3", [["oa", "oaa"], ["ob", "obb"]], "o4"], "cornoR": ["or"],
   "felce1": ["e1", "e2", "e3", "e4", [["ea", "eaa"], ["eb", "ebb"]]], "felce2": ["e5"], "felceR": ["er"],
-  "lontra1": ["n1", "n2", "n3", [["na", "naa"], ["nb", "nbb"]], "n4"], "lontraR": ["nr"],
+  "lontra1": ["n1", "n2", "n3", [["na", "naa"], ["nb", "nbb"]], "n4", "n5"], "lontraR": ["nr"],
   "ghianda1": ["h1", "h2", "h3"], "ghiandaR": ["hr"],
   "vento1": ["w1", "w2"], "vento2": ["w3"], "vento3": ["w4"],
   "cerchio": ["x1", "x2", "x3", [["xa", "xaa"], ["xb", "xbb"]], "x4"],

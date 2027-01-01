@@ -12,7 +12,7 @@ const sott = () => document.getElementById('sottotitoli');
 let corrente = null;      // { id, fine, timer, el }
 function mostra(id, forza) {
   const s = sott(); if (!id || !(opz.sottotitoli || forza)) { s.hidden = true; return; }
-  const [chi, testo] = B[id]; s.replaceChildren(Object.assign(document.createElement('b'), { textContent: COPIONE.nomi[chi] }), Object.assign(document.createElement('span'), { textContent: testo })); s.className = opz.grandi ? 'grandi' : ''; s.hidden = false;
+  const [chi, testo] = B[id]; s.replaceChildren(Object.assign(document.createElement('b'), { textContent: COPIONE.nomi[chi] }), Object.assign(document.createElement('span'), { textContent: testo }), Object.assign(new Image(), { src: `img/${chi}.webp`, alt: '' })); s.className = opz.grandi ? 'grandi' : ''; s.hidden = false;
 }
 function di(id, fine) {   // battuta principale: una alla volta, interrompe la precedente
   zitto(); el.grido.pause();
