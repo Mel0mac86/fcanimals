@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Tramontana</title>
+<meta name="claude:search" content="Tramontana è un gioco d'azione 3D in prima persona, in italiano, ambientato su un'isola mediterranea abitata da animali. Un istrice armato di balestra lancia aculei, affronta guardie e riapre tre sorgenti. Dialoghi doppiati in italiano con sottotitoli attivabili. Stile low poly solare. Sparatutto, avventura a mondo aperto.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Alegreya+Sans:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<canvas id="tela" aria-label="Scena di gioco"></canvas>
+
+<div id="hud" hidden>
+  <div id="bussola"><div id="nastro"></div><i></i></div>
+  <p id="obiettivo"></p>
+  <canvas id="minimappa" width="150" height="150"></canvas>
+  <div id="stato">
+    <div class="riga"><svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg><div id="vita"><i></i></div></div>
+    <div class="riga"><svg viewBox="0 0 24 24"><path d="M3 21 19 2l2 3L5 22z"/></svg><div id="aculei"></div></div>
+  </div>
+  <div id="mele"><svg viewBox="0 0 24 24"><path d="M9 2l3 3 3-3v5a8 8 0 1 1-6 0z"/></svg><b>3</b><span>G</span></div>
+  <div id="mirino"><i></i><i></i><i></i><i></i></div>
+  <div id="segno"></div>
+  <div id="boss" hidden><b>Idrovora</b><div></div></div>
+  <div id="azione" hidden></div>
+  <div id="avviso" role="status"></div>
+  <div id="sangue"></div>
+</div>
+
+<div id="bande"></div>
+<div id="nero"></div>
+<div id="sottotitoli" aria-live="polite" hidden></div>
+<div id="dialogo" hidden>
+  <div id="scelte"></div>
+  <div id="comandi-dialogo"><button id="d-sott"></button><button id="d-avanti">Avanti</button></div>
+</div>
+
+<div id="tocco" hidden>
+  <div id="leva"><i></i></div>
+  <button data-t="tira">Tira</button><button data-t="salta">Salta</button><button data-t="mela">Mela</button><button data-t="mira">Mira</button><button data-t="pausa" aria-label="Pausa">II</button>
+</div>
+
+<section id="titolo" class="schermo">
+  <div class="logo"><h1>Tramontana</h1><p>Un istrice, tre sorgenti, un'isola assetata.</p></div>
+  <nav>
+    <button id="b-continua" class="forte" hidden>Continua</button>
+    <button id="b-nuova" class="forte">Nuova partita</button>
+    <button id="b-opz">Opzioni</button>
+    <button id="b-com">Comandi</button>
+  </nav>
+  <p id="caricamento">Sto disegnando l'isola…</p>
+</section>
+
+<section id="pausa" class="schermo velo" hidden>
+  <div class="foglio">
+    <h2>Pausa</h2>
+    <nav><button id="p-riprendi" class="forte">Riprendi</button><button id="p-opz">Opzioni</button><button id="p-com">Comandi</button><button id="p-esci">Torna al titolo</button></nav>
+  </div>
+</section>
+
+<section id="opzioni" class="schermo velo" hidden>
+  <div class="foglio">
+    <h2>Opzioni</h2>
+    <label class="interr"><span>Sottotitoli</span><input type="checkbox" id="o-sott"><i></i></label>
+    <label class="interr"><span>Sottotitoli grandi</span><input type="checkbox" id="o-grandi"><i></i></label>
+    <label><span>Volume voci</span><input type="range" id="o-voci" min="0" max="1" step=".05"></label>
+    <label><span>Volume musica</span><input type="range" id="o-musica" min="0" max="1" step=".05"></label>
+    <label><span>Volume effetti</span><input type="range" id="o-effetti" min="0" max="1" step=".05"></label>
+    <label><span>Sensibilità visuale</span><input type="range" id="o-sens" min=".3" max="2.5" step=".1"></label>
+    <label class="interr"><span>Inverti asse verticale</span><input type="checkbox" id="o-inverti"><i></i></label>
+    <nav><button id="o-prova">Prova la voce</button><button id="o-chiudi" class="forte">Fatto</button></nav>
+  </div>
+</section>
+
+<section id="comandi" class="schermo velo" hidden>
+  <div class="foglio">
+    <h2>Comandi</h2>
+    <dl>
+      <dt>W A S D</dt><dd>muoviti</dd><dt>Mouse</dt><dd>guarda</dd><dt>Clic</dt><dd>tira un aculeo</dd><dt>Clic destro</dt><dd>mira</dd>
+      <dt>Spazio</dt><dd>salta; in aria, tienilo premuto per planare</dd><dt>Maiusc</dt><dd>corri</dd><dt>C</dt><dd>accucciati: ti vedono meno</dd>
+      <dt>E</dt><dd>parla, mangia, gira le ruote</dd><dt>G</dt><dd>lancia una melagrana</dd><dt>T</dt><dd>sottotitoli sì o no</dd><dt>Esc</dt><dd>pausa</dd>
+    </dl>
+    <p>Su telefono: leva a sinistra per muoverti, trascina a destra per guardare, tocca il riquadro che appare per parlare o usare le cose. Spingi la leva fino in fondo per correre.</p>
+    <nav><button id="c-chiudi" class="forte">Fatto</button></nav>
+  </div>
+</section>
+
+<section id="fine" class="schermo velo" hidden>
+  <div class="foglio"><h2>L'acqua è tornata</h2><dl id="conti"></dl><nav><button id="f-titolo" class="forte">Torna al titolo</button></nav></div>
+</section>
+
+<script src="js/three.min.js"></script>
+<script src="js/dialoghi.js"></script>
+<script src="js/mondo.js"></script>
+<script src="js/animali.js"></script>
+<script src="js/suono.js"></script>
+<script src="js/gioco.js"></script>
+</body>
+</html>
