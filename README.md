@@ -25,6 +25,11 @@ Apri `index.html` in un browser recente (non serve installare nulla), oppure:
 
 Su telefono e tablet compaiono i comandi a schermo. I progressi si salvano da soli nel browser.
 
+## Grafica
+
+Dalle Opzioni si sceglie la qualità: Alta (predefinita su computer), Media o Bassa (predefinita su telefono).
+Tutte le trame sono calcolate all'avvio: non ci sono immagini esterne.
+
 ## Voci e sottotitoli
 
 Tutte le battute sono recitate in italiano (`voci/*.mp3`). I sottotitoli si accendono e spengono dalle Opzioni,
@@ -39,6 +44,7 @@ Le voci sono sintetiche, create con [Kokoro-82M](https://huggingface.co/onnx-com
 
 ## File
 
+- `js/grafica.js`: trame procedurali, materiali, pellicce, erba, fuoco, nebbia, effetti finali
 - `js/mondo.js`: valle, vegetazione, accampamenti, acqua, cielo
 - `js/animali.js`: persone, animali, armi
 - `js/suono.js`: voci, effetti e musica (sintetizzati al momento)
