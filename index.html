@@ -2,10 +2,10 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>Tramontana</title>
-<meta name="claude:search" content="Tramontana è un gioco d'azione 3D in prima persona, in italiano, ambientato su un'isola mediterranea abitata da animali. Un istrice armato di balestra lancia aculei, affronta guardie e riapre tre sorgenti. Dialoghi doppiati in italiano con sottotitoli attivabili. Stile low poly solare. Sparatutto, avventura a mondo aperto.">
+<title>Preistoria</title>
+<meta name="claude:search" content="Preistoria è un gioco d'azione e sopravvivenza 3D in prima persona, in italiano. Un cacciatore dell'età della pietra raccoglie legna e selce, costruisce arco, lance e torce, caccia, doma lupi, linci e orsi con un flauto d'osso e riporta il fuoco rubato al villaggio. Dialoghi doppiati in italiano con sottotitoli attivabili, giorno e notte con l'aurora. Avventura a mondo aperto, low poly.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Alegreya+Sans:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Alegreya+Sans:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="stile.css">
 </head>
 <body>
@@ -15,14 +15,17 @@
   <div id="bussola"><div id="nastro"></div><i></i></div>
   <p id="obiettivo"></p>
   <canvas id="minimappa" width="150" height="150"></canvas>
+  <p id="orario"></p>
   <div id="stato">
-    <div class="riga"><svg viewBox="0 0 24 24"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></svg><div id="vita"><i></i></div></div>
-    <div class="riga"><svg viewBox="0 0 24 24"><path d="M3 21 19 2l2 3L5 22z"/></svg><div id="aculei"></div></div>
+    <div id="compagno" hidden><b></b><div class="barra"><i></i></div></div>
+    <div class="riga"><div id="vita" class="barra"><i></i></div><span id="cibo"></span></div>
   </div>
-  <div id="mele"><svg viewBox="0 0 24 24"><path d="M9 2l3 3 3-3v5a8 8 0 1 1-6 0z"/></svg><b>3</b><span>G</span></div>
+  <div id="armi"></div>
+  <ul id="prese"></ul>
   <div id="mirino"><i></i><i></i><i></i><i></i></div>
   <div id="segno"></div>
-  <div id="boss" hidden><b>Idrovora</b><div></div></div>
+  <div id="flauto" hidden><i></i><b></b><p></p></div>
+  <div id="boss" hidden><b>Brina e Valanga</b><div></div></div>
   <div id="azione" hidden></div>
   <div id="avviso" role="status"></div>
   <div id="sangue"></div>
@@ -38,18 +41,27 @@
 
 <div id="tocco" hidden>
   <div id="leva"><i></i></div>
-  <button data-t="tira">Tira</button><button data-t="salta">Salta</button><button data-t="mela">Mela</button><button data-t="mira">Mira</button><button data-t="pausa" aria-label="Pausa">II</button>
+  <button data-t="tira">Colpisci</button><button data-t="salta">Salta</button><button data-t="arma">Arma</button><button data-t="mangia">Cura</button><button data-t="manda">Vai!</button><button data-t="sacca">Sacca</button><button data-t="piano">Piano</button><button data-t="pausa" aria-label="Pausa">II</button>
 </div>
 
 <section id="titolo" class="schermo">
-  <div class="logo"><h1>Tramontana</h1><p>Un istrice, tre sorgenti, un'isola assetata.</p></div>
+  <div class="logo"><h1>Preistoria</h1><p>Il fuoco rubato</p></div>
   <nav>
     <button id="b-continua" class="forte" hidden>Continua</button>
     <button id="b-nuova" class="forte">Nuova partita</button>
     <button id="b-opz">Opzioni</button>
     <button id="b-com">Comandi</button>
   </nav>
-  <p id="caricamento">Sto disegnando l'isola…</p>
+  <p id="caricamento">Sto scolpendo la valle…</p>
+</section>
+
+<section id="sacca" class="schermo velo" hidden>
+  <div class="foglio largo">
+    <h2>Sacca</h2>
+    <ul id="risorse"></ul>
+    <div class="colonne"><div><h3>Costruisci</h3><div id="ricette"></div></div><div><h3>Impronte <span id="punti"></span></h3><div id="abilita"></div></div></div>
+    <nav><button id="s-chiudi" class="forte">Chiudi</button></nav>
+  </div>
 </section>
 
 <section id="pausa" class="schermo velo" hidden>
@@ -77,17 +89,17 @@
   <div class="foglio">
     <h2>Comandi</h2>
     <dl>
-      <dt>W A S D</dt><dd>muoviti</dd><dt>Mouse</dt><dd>guarda</dd><dt>Clic</dt><dd>tira un aculeo</dd><dt>Clic destro</dt><dd>mira</dd>
-      <dt>Spazio</dt><dd>salta; in aria, tienilo premuto per planare</dd><dt>Maiusc</dt><dd>corri</dd><dt>C</dt><dd>accucciati: ti vedono meno</dd>
-      <dt>E</dt><dd>parla, mangia, gira le ruote</dd><dt>G</dt><dd>lancia una melagrana</dd><dt>T</dt><dd>sottotitoli sì o no</dd><dt>Esc</dt><dd>pausa</dd>
+      <dt>W A S D, mouse</dt><dd>muoviti e guarda</dd><dt>Clic</dt><dd>colpisci; con l'arco tieni premuto, poi rilascia</dd><dt>1 2 3 4, rotella</dt><dd>clava, arco, lancia, torcia</dd>
+      <dt>E</dt><dd>raccogli, parla, suona il flauto</dd><dt>Tab</dt><dd>sacca: costruisci e impara abilità</dd><dt>Q</dt><dd>curati con carne o unguento</dd><dt>F</dt><dd>manda il compagno contro il bersaglio</dd>
+      <dt>Maiusc, C, Spazio</dt><dd>corri, accucciati, salta</dd><dt>T</dt><dd>sottotitoli sì o no</dd><dt>Esc</dt><dd>pausa</dd>
     </dl>
-    <p>Su telefono: leva a sinistra per muoverti, trascina a destra per guardare, tocca il riquadro che appare per parlare o usare le cose. Spingi la leva fino in fondo per correre.</p>
+    <p>Su telefono: leva a sinistra per muoverti, trascina a destra per guardare, tocca il riquadro che appare per agire.</p>
     <nav><button id="c-chiudi" class="forte">Fatto</button></nav>
   </div>
 </section>
 
 <section id="fine" class="schermo velo" hidden>
-  <div class="foglio"><h2>L'acqua è tornata</h2><dl id="conti"></dl><nav><button id="f-titolo" class="forte">Torna al titolo</button></nav></div>
+  <div class="foglio"><h2>Il fuoco è tornato</h2><dl id="conti"></dl><nav><button id="f-titolo" class="forte">Torna al titolo</button></nav></div>
 </section>
 
 <script src="js/three.min.js"></script>

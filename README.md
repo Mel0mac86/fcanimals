@@ -1,9 +1,9 @@
-# Tramontana
+# Preistoria: il fuoco rubato
 
-Gioco d'azione 3D in prima persona, in italiano, che gira nel browser. Su un'isola mediterranea abitata da animali,
-Zolfo, un istrice, usa i propri aculei come munizioni per riaprire le tre sorgenti che la Contessa Lampria ha messo sotto chiave.
+Gioco d'azione e sopravvivenza 3D in prima persona, in italiano, che gira nel browser. Sasso si è addormentato di guardia
+e la Gente della Tormenta ha rubato la Vecchia Brace, il fuoco del villaggio. Bisogna riportarla a casa prima dell'inverno.
 
-Nome, storia, personaggi, mappa, grafica e musica sono originali.
+È un gioco originale: nome, storia, personaggi, mappa, grafica e musica sono stati creati per questo progetto.
 
 ## Giocare
 
@@ -14,11 +14,12 @@ Apri `index.html` in un browser recente (non serve installare nulla), oppure:
 | Comando | Azione |
 | --- | --- |
 | W A S D, mouse | muoversi, guardare |
-| Clic / clic destro | tirare un aculeo / mirare |
-| Spazio | saltare; in aria, tenuto premuto, planare |
-| Maiusc / C | correre / accucciarsi |
-| E | parlare, mangiare, girare le ruote |
-| G | lanciare una melagrana |
+| Clic | colpire; con l'arco tenere premuto e rilasciare |
+| 1 2 3 4, rotella | clava, arco, lancia, torcia |
+| E | raccogliere, parlare, suonare il flauto |
+| Tab | sacca: costruire oggetti e imparare abilità |
+| Q / F | curarsi / mandare il compagno contro il bersaglio |
+| Maiusc / C / Spazio | correre / accucciarsi / saltare |
 | T | sottotitoli sì o no |
 | Esc | pausa |
 
@@ -32,14 +33,14 @@ con il tasto T o con il pulsante nei dialoghi. Se un file audio non si carica, i
 Il copione sta in `js/dialoghi.js`. Dopo aver cambiato una battuta, rigenera la sua voce:
 
     pip install kokoro-onnx soundfile
-    python strumenti/genera_voci.py CARTELLA_MODELLO t1 z1
+    python strumenti/genera_voci.py CARTELLA_MODELLO a1 a2
 
 Le voci sono sintetiche, create con [Kokoro-82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) (Apache 2.0).
 
 ## File
 
-- `js/mondo.js`: isola, vegetazione, edifici, acqua, cielo
-- `js/animali.js`: personaggi, Idrovora, balestra
+- `js/mondo.js`: valle, vegetazione, accampamenti, acqua, cielo
+- `js/animali.js`: persone, animali, armi
 - `js/suono.js`: voci, effetti e musica (sintetizzati al momento)
-- `js/gioco.js`: comandi, nemici, missioni, dialoghi
+- `js/gioco.js`: comandi, creature, costruzione, missioni, dialoghi
 - `js/three.min.js`: [three.js](https://threejs.org) 0.160.1 (MIT)

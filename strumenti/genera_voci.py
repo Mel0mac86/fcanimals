@@ -14,16 +14,17 @@ from kokoro_onnx import Kokoro
 RADICE = pathlib.Path(__file__).resolve().parent.parent
 # personaggio: (miscela di voci, velocita', intonazione, filtri ffmpeg extra)
 VOCI = {
-    "zolfo":     ({"im_nicola": .8, "em_alex": .2}, 1.06, 1.07, ""),
-    "tegola":    ({"if_sara": 1}, .88, .84, "tremolo=f=5.5:d=0.12,"),
-    "ghirigoro": ({"im_nicola": .6, "em_santa": .4}, .84, 1.2, ""),
-    "libeccio":  ({"im_nicola": .6, "bm_george": .4}, .98, .82, "bass=g=4,"),
-    "lampria":   ({"if_sara": .65, "bf_emma": .35}, .96, .98, ""),
-    "berenice":  ({"if_sara": .7, "ef_dora": .3}, 1.14, 1.22, ""),
-    "guardia1":  ({"im_nicola": .7, "am_fenrir": .3}, 1.1, 1.16, ""),
-    "guardia2":  ({"im_nicola": .6, "am_onyx": .4}, 1.08, .92, ""),
+    "sasso":   ({"im_nicola": .85, "em_alex": .15}, 1.0, .96, ""),
+    "betulla": ({"if_sara": 1}, .88, .83, "tremolo=f=5.5:d=0.12,"),
+    "corno":   ({"im_nicola": .6, "bm_george": .4}, 1.02, .82, "bass=g=4,"),
+    "felce":   ({"if_sara": .75, "ef_dora": .25}, .97, 1.08, ""),
+    "lontra":  ({"if_sara": .7, "bf_emma": .3}, 1.1, .96, ""),
+    "ghianda": ({"if_sara": .8, "ef_dora": .2}, 1.05, 1.32, ""),
+    "brina":   ({"if_sara": .65, "ff_siwis": .35}, .92, .9, ""),
+    "tor1":    ({"im_nicola": .7, "am_fenrir": .3}, 1.06, 1.08, ""),
+    "tor2":    ({"im_nicola": .6, "am_onyx": .4}, 1.0, .9, ""),
 }
-PORTAVOCE = {"c1", "c2", "c3", "c4", "c5"}   # la Contessa dalle trombe di rame
+VENTO = {"w1", "w2", "w3", "w4"}   # Brina portata dal vento: eco lunga e poche frequenze basse
 
 def main():
     arg = sys.argv[1:]
@@ -42,7 +43,7 @@ def main():
         for id_ in (arg or list(copione["battute"]))[i::n]:
             chi, frase = copione["battute"][id_]
             _, vel, tono, extra = VOCI[chi]
-            if id_ in PORTAVOCE: extra += "highpass=f=380,lowpass=f=3000,acompressor=threshold=-20dB:ratio=6,aecho=0.8:0.5:90|170:0.25|0.15,"
+            if id_ in VENTO: extra += "highpass=f=260,aecho=0.8:0.6:180|340|560:0.35|0.25|0.15,"
             audio, sr = k.create(frase, voice=chi, speed=vel, lang="it")
             sf.write(tmp / "a.wav", audio, sr)
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp / "a.wav"), "-af",
