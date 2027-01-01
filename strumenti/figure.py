@@ -16,13 +16,14 @@ RADICE = pathlib.Path(__file__).resolve().parent.parent
 P = json.loads((RADICE / 'strumenti/figure.json').read_text())
 ALTO = 700   # pixel della figura di fronte nel foglio
 
-def leggi(p, colma=False):
+def leggi(p, colma=False, lima=0):  # lima: pixel tolti al bordo, dove resta il colore scuro dello sfondo
     a = np.asarray(Image.open(p).convert('RGBA')).astype(np.float32); al = np.clip((a[..., 3] - 24) / 200, 0, 1)
     if colma:  # cinture scure scambiate per sfondo: il busto e' pieno
         y, x = np.where(al > .3); y0, h, x0, w = y.min(), np.ptp(y), x.min(), np.ptp(x); z = al[y0 + int(h * .22):y0 + int(h * .62), x0 + int(w * .30):x0 + int(w * .70)]; z[:] = np.maximum(z, 1)
+    if lima: al = nd.gaussian_filter(np.clip((nd.distance_transform_edt(al > .5) - lima) / 1.5 + .5, 0, 1), .6)
     lab, n = nd.label(al > .3)
     if n > 1: gr = nd.sum(al, lab, range(1, n + 1)); al = al * ((lab == 0) | np.isin(lab, 1 + np.flatnonzero(gr > gr.max() * .02)))
-    pieno = al > .92; i = nd.distance_transform_edt(~pieno, return_distances=False, return_indices=True); rgb = a[..., :3][tuple(i)]  # i bordi prendono il colore di dentro: niente alone grigio
+    pieno = nd.binary_erosion(al > .92, iterations=3) if lima else al > .92; i = nd.distance_transform_edt(~pieno, return_distances=False, return_indices=True); rgb = a[..., :3][tuple(i)]  # i bordi prendono il colore di dentro: niente alone grigio
     y, x = np.where(al > .3); return rgb, al, (x.min(), y.min(), x.max() + 1, y.max() + 1)
 
 GX, GY = 26, 44  # griglia del rilievo
@@ -50,11 +51,11 @@ def volume(p, al, T3, collo, mpx, dim):  # il mezzo busto come solido: testa rot
     im = Image.fromarray(np.dstack([(n[..., 0] * .5 + .5) * 255, (n[..., 1] * .5 + .5) * 255, ao * 255]).astype('uint8')).resize(dim, Image.LANCZOS); g = np.asarray(Image.fromarray(zs.astype('float32')).resize((BX + 1, BY + 1), Image.BILINEAR)); return np.clip(np.round(g / .5 * 65535), 0, 65535).astype('<u2'), np.asarray(im)
 def busto(nome, o, cart, viso_m, testa_m):
     """foglio del mezzo busto: quattro pose (riposo, spiega, cuore, mani aperte) e quattro visi (A, E, O, occhi chiusi)"""
-    pu = lambda v: np.array(json.loads((cart / f'{nome}_{v}.json').read_text()))[:, :2]; T0 = pu('t0'); T3 = np.array(json.loads((cart / f'{nome}_t0.json').read_text())); rgb, al, b = leggi(cart / f'{nome}_t0.png'); h0, w0 = al.shape; z = 640 / w0; w, h = 640, round(h0 * z); fh = np.linalg.norm(T0[10] - T0[152])
+    pu = lambda v: np.array(json.loads((cart / f'{nome}_{v}.json').read_text()))[:, :2]; T0 = pu('t0'); T3 = np.array(json.loads((cart / f'{nome}_t0.json').read_text())); rgb, al, b = leggi(cart / f'{nome}_t0.png', lima=3); h0, w0 = al.shape; z = 640 / w0; w, h = 640, round(h0 * z); fh = np.linalg.norm(T0[10] - T0[152])
     im0 = Image.fromarray(np.dstack([rgb, al * 255]).astype('uint8')); pose = [im0]
     for v in ('t1', 't2', 't3'):
         f = cart / f'{nome}_{v}.png'
-        if f.exists() and f.with_suffix('.json').exists(): r_, a_, _ = leggi(f); m, t = simile(pu(v)[FERMI], T0[FERMI]); pose.append(sposta(Image.fromarray(np.dstack([r_, a_ * 255]).astype('uint8')), m, t, (w0, h0))); print('  ', nome, v, 'scala', round(abs(m), 3), 'scarto', round(float(np.abs(pu(v)[1] - T0[1]).max()), 1))
+        if f.exists() and f.with_suffix('.json').exists(): r_, a_, _ = leggi(f, lima=3); m, t = simile(pu(v)[FERMI], T0[FERMI]); pose.append(sposta(Image.fromarray(np.dstack([r_, a_ * 255]).astype('uint8')), m, t, (w0, h0))); print('  ', nome, v, 'scala', round(abs(m), 3), 'scarto', round(float(np.abs(pu(v)[1] - T0[1]).max()), 1))
         else: pose.append(im0)
     c = (T0[10] + T0[152]) / 2; lato = fh * 1.5; x0, y0 = c - lato / 2; base = np.asarray(im0.convert('RGB').crop((round(x0), round(y0), round(x0 + lato), round(y0 + lato))).resize((320, 320), Image.LANCZOS)).astype(float); pezze = []
     for v in ('ma', 'me', 'mo', 'oc'):
