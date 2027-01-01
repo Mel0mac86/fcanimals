@@ -35,10 +35,10 @@ function figura(nome) {
 }
 function persona(nome) {
   const { m, geo, F } = figura(nome), g = new THREE.Group(), dentro = new THREE.Group(), quadro = new THREE.Group(), a = { tipo: nome, g, dentro, quadro, h: F.h, m: lampo(), parla: 0, passo: 0, fase: Math.random() * 6, attacco: 0, vista: 'f', verso: 0, t: 0, arma: { visible: true } }, q = {}; g.add(dentro); dentro.add(quadro); for (const k in geo) { const o = G.pezzo(geo[k], m, k[0] !== 'b' && k[0] !== 'p'); o.visible = false; quadro.add(o); q[k] = o; } a.pezzi = q; a.orma = G.pezzo(orma.g, orma.m, false); a.orma.position.y = .035; a.orma.scale.set(F.h * .62, 1, F.h * .46); g.add(a.orma);
-  if (nome === 'betulla') { a.arma = arma('bastone'); a.arma.position.set(-.40, .95, .06); quadro.add(a.arma); } const testa = new V3(0, F.testa, 0); a.testaMondo = v => dentro.localToWorld((v || new V3()).copy(testa).setY(testa.y - (a.seduto ? F.sella || 0 : 0)));
+  const tiene = { betulla: ['bastone', -.44, .95], tor1: ['lancia', -.46, .98], tor2: ['clava', -.60, .86] }[nome]; if (tiene && !q.f0) { a.arma = arma(tiene[0]); a.arma.position.set(tiene[1], tiene[2], .09); quadro.add(a.arma); a.armaX = tiene[1]; } const testa = new V3(0, F.testa, 0); a.testaMondo = v => dentro.localToWorld((v || new V3()).copy(testa).setY(testa.y - (a.seduto ? F.h * .44 : 0)));
   a.anima = (t, dt, vel = 0) => {
     t += a.fase; a.t = t; a.vel = vel; a.passo += vel * dt * 1.55 / (F.h / 1.82); a.attacco = Math.max(0, a.attacco - dt * 2.4); const k = Math.min(1, vel / 2.6), p = a.passo; dentro.position.y = Math.abs(Math.sin(p * 2)) * .045 * k; dentro.rotation.set(0, 0, 0);
-    quadro.rotation.z = Math.sin(p * 2) * .022 * k + Math.sin(t * .8) * .006 + (a.parla ? Math.sin(t * 2.6) * .018 : 0); quadro.scale.y = 1 + (a.parla ? Math.abs(Math.sin(t * 5.1)) * .008 : 0);
+    quadro.position.y = a.seduto && !q.g ? -F.h * .44 : 0; quadro.rotation.z = Math.sin(p * 2) * .022 * k + Math.sin(t * .8) * .006 + (a.parla ? Math.sin(t * 2.6) * .018 : 0); if (a.arma.children && nome !== 'betulla') { const c = a.carica ? 1 : 0, z = nome === 'tor1'; a.alza = (a.alza || 0) + (c - (a.alza || 0)) * Math.min(1, dt * 9); a.arma.position.y = tiene[2] + a.alza * (z ? .62 : .55) - a.attacco * .2; a.arma.rotation.set(z ? a.alza * 1.35 : a.attacco * 1.5 - a.alza * .5, 0, z ? 0 : .25 - a.alza * .2); if (z) a.arma.scale.setScalar(a.attacco > .2 ? .0001 : .92); } quadro.scale.y = 1 + (a.parla ? Math.abs(Math.sin(t * 5.1)) * .008 : 0);
   }; vive.add(a); return a;
 }
 // da che parte lo guarda la macchina da presa? si chiama un istante prima di disegnare
@@ -50,8 +50,8 @@ function guarda(cam, primo) {
     if (primo && primo.includes(a) && q.b) { k = bocca ? 'p' : 'b'; sp = a.verso; }
     else if (a.seduto && q.g) k = v === 'f' ? 'g' : v === 'l' ? 'gl' : 'gs';
     else if (q.f1) { const armato = a.arma.visible; if (a.carica && v !== 's') { k = 'a0'; sp = a.verso; } else if (a.attacco > .15 && v !== 's') { k = 'a1'; sp = a.verso; } else if (a.vel > .3) { const due = Math.sin(a.passo * 2) > 0; k = v === 'f' ? (due ? 'f1' : 'f0') : v === 'l' ? (due ? 'l1' : 'l') : due ? 's1' : 's'; } else if (v === 'f') k = armato ? 'f0' : 'f'; }
-    if (a.arma.children) a.arma.scale.setScalar(primo && primo.includes(a) ? .0001 : 1);
-    a.orma.visible = !a.seduto && Math.abs(a.dentro.rotation.x) < .5; k += sp; if (a.ora !== k) { if (a.ora) q[a.ora].visible = false; q[k].visible = true; a.ora = k; }
+    if (a.tipo === 'betulla' && a.arma.children) a.arma.scale.setScalar(primo && primo.includes(a) ? .0001 : 1);
+    if (a.armaX) a.arma.position.x = v === 'l' ? (a.verso ? -.13 : .13) : v === 's' ? -a.armaX : a.armaX; a.orma.visible = !a.seduto && Math.abs(a.dentro.rotation.x) < .5; k += sp; if (a.ora !== k) { if (a.ora) q[a.ora].visible = false; q[k].visible = true; a.ora = k; }
   }
 }
 const vW = new V3();

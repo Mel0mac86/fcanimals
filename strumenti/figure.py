@@ -8,13 +8,16 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 RADICE = pathlib.Path(__file__).resolve().parent.parent
-# h: statura in metri; testa: centro del viso, viso: altezza dal mento all'attaccatura (frazioni della figura di fronte, dall'alto);
+# pari: viste portate alla stessa altezza del fronte; h: statura in metri; testa: centro del viso, viso: altezza dal mento all'attaccatura (frazioni della figura di fronte, dall'alto);
 # busto: (centro del viso x, y, altezza del viso) in frazioni del ritratto; k: correzioni di scala; sella: quanto si abbassa in groppa
 P = json.loads((RADICE / 'strumenti/figure.json').read_text())
 ALTO = 700   # pixel della figura di fronte nel foglio
 
-def leggi(p):
-    a = np.asarray(Image.open(p).convert('RGBA')).astype(np.float32); al = np.clip((a[..., 3] - 24) / 200, 0, 1); lab, n = nd.label(al > .3)
+def leggi(p, colma=False):
+    a = np.asarray(Image.open(p).convert('RGBA')).astype(np.float32); al = np.clip((a[..., 3] - 24) / 200, 0, 1)
+    if colma:  # cinture scure scambiate per sfondo: il busto e' pieno
+        y, x = np.where(al > .3); y0, h, x0, w = y.min(), np.ptp(y), x.min(), np.ptp(x); z = al[y0 + int(h * .22):y0 + int(h * .62), x0 + int(w * .30):x0 + int(w * .70)]; z[:] = np.maximum(z, 1)
+    lab, n = nd.label(al > .3)
     if n > 1: gr = nd.sum(al, lab, range(1, n + 1)); al = al * ((lab == 0) | np.isin(lab, 1 + np.flatnonzero(gr > gr.max() * .02)))
     pieno = al > .92; i = nd.distance_transform_edt(~pieno, return_distances=False, return_indices=True); rgb = a[..., :3][tuple(i)]  # i bordi prendono il colore di dentro: niente alone grigio
     y, x = np.where(al > .3); return rgb, al, (x.min(), y.min(), x.max() + 1, y.max() + 1)
@@ -26,7 +29,7 @@ def main(cart):
         if 'f' not in cart_f: continue
         rgb, al, b = leggi(cart_f['f']); hf = (b[3] - b[1]); z = ALTO / hf; k0 = o['h'] / ALTO; pezzi = {}
         for v, p in cart_f.items():
-            rgb, al, b = leggi(p); m = 3; x0, y0, x1, y1 = max(0, b[0] - m), max(0, b[1] - m), min(al.shape[1], b[2] + m), min(al.shape[0], b[3] + m); im = Image.fromarray(np.dstack([rgb, al * 255]).astype('uint8')[y0:y1, x0:x1]); zz = z if v not in 'bp' else 1; w, h = round((x1 - x0) * zz), round((y1 - y0) * zz); premi = im.resize((w, h), Image.LANCZOS); k = k0 * o.get('k', {}).get(v, 1); q = dict(k=round(k, 7), y=0)
+            rgb, al, b = leggi(p, v == 's' and 's' in o.get('pari', [])); m = 3; x0, y0, x1, y1 = max(0, b[0] - m), max(0, b[1] - m), min(al.shape[1], b[2] + m), min(al.shape[0], b[3] + m); im = Image.fromarray(np.dstack([rgb, al * 255]).astype('uint8')[y0:y1, x0:x1]); zz = 1 if v in 'bp' else ALTO / (b[3] - b[1]) if v in o.get('pari', []) else z; w, h = round((x1 - x0) * zz), round((y1 - y0) * zz); premi = im.resize((w, h), Image.LANCZOS); k = k0 * o.get('k', {}).get(v, 1); q = dict(k=round(k, 7), y=0)
             if v in 'bp':
                 cx, cy, hv = o['busto']; H, W = al.shape; kb = o['viso'] * o['h'] / (hv * H); q['k'] = round(kb, 7); q['c'] = round(cx * W - x0, 1); q['y'] = round((1 - o['testa']) * o['h'] - (y1 - cy * H) * kb, 4)
             else:

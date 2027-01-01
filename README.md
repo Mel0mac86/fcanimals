@@ -35,15 +35,20 @@ Piante, creature, risorse, frecce e fuochi usano il GPU instancing: i pezzi ugua
 (`istanze()` in `js/grafica.js`); gli oggetti fissi sono uniti per zona.
 Le trame sono calcolate all'avvio; le sole immagini sono i ritratti dei personaggi (`img/`), ritagliati dalla tavola del progetto.
 
-### Personaggi, animali e armi
+### Personaggi in 2.5D
 
-Sono sculture generate da codice seguendo la tavola: forme continue (campi di distanza) trasformate in maglie con due livelli
-di dettaglio, poi montate su perni e animate. Stanno tutte in `js/modelli.js`. Per cambiarle:
+Le persone sono figure disegnate a partire dalla tavola del progetto: piani nel mondo 3D che si girano verso chi guarda e mostrano
+fronte, lato o spalle secondo l'angolo. Le figure di fronte sono ridisegnate in alta definizione con
+[FLUX.2 klein](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (Apache 2.0) usando la tavola come riferimento.
+Per cambiarle: PNG trasparenti `<nome>_<vista>.png` in una cartella, poi `python strumenti/figure.py CARTELLA`
+(misure in `strumenti/figure.json`), che scrive `js/figure.js`.
+
+### Animali e armi
+
+Sono sculture generate da codice seguendo la tavola, montate su perni e animate (`js/modelli.js`). Per cambiarle:
 
     pip install numpy scikit-image fast-simplification
-    python strumenti/scolpisci.py sasso lupo clava     # solo questi; senza nomi rifà tutto
-
-Il risultato si vede nel gioco. I volti stanno in `strumenti/persone.py`, gli animali in `strumenti/bestie.py`, armi e mani in `strumenti/armi.py`.
+    python strumenti/scolpisci.py lupo clava     # solo questi; senza nomi rifà tutto
 
 ## Voci e sottotitoli
 
@@ -62,7 +67,8 @@ Dopo aver cambiato una battuta, rigenera la sua voce:
 
 - `js/grafica.js`: trame procedurali, materiali, pellicce, erba, fuoco, nebbia, effetti finali
 - `js/mondo.js`: valle, vegetazione, accampamenti, acqua, cielo
-- `js/modelli.js`: sculture di persone, animali e armi (generato)
+- `js/figure.js`: figure 2.5D dei personaggi (generato)
+- `js/modelli.js`: sculture di animali e armi (generato)
 - `js/animali.js`: montaggio e animazione di persone, animali e armi
 - `js/suono.js`: voci, effetti e musica (sintetizzati al momento)
 - `js/gioco.js`: comandi, creature, costruzione, missioni, dialoghi
