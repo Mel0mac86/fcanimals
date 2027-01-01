@@ -35,12 +35,13 @@ Tutte le trame sono calcolate all'avvio: non ci sono immagini esterne.
 Tutte le battute sono recitate in italiano (`voci/*.mp3`). I sottotitoli si accendono e spengono dalle Opzioni,
 con il tasto T o con il pulsante nei dialoghi. Se un file audio non si carica, il testo compare comunque.
 
-Il copione sta in `js/dialoghi.js`. Dopo aver cambiato una battuta, rigenera la sua voce:
+Il copione sta in `js/dialoghi.js`. Le voci sono create con
+[Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) (Apache 2.0) a partire da una descrizione scritta
+di ogni personaggio: non imitano persone reali. I campioni di riferimento sono in `strumenti/campioni`.
+Dopo aver cambiato una battuta, rigenera la sua voce:
 
-    pip install kokoro-onnx soundfile
-    python strumenti/genera_voci.py CARTELLA_MODELLO a1 a2
-
-Le voci sono sintetiche, create con [Kokoro-82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) (Apache 2.0).
+    pip install qwen-tts soundfile
+    python strumenti/genera_voci.py recita Qwen/Qwen3-TTS-12Hz-1.7B-Base strumenti/campioni a1 a2
 
 ## File
 
