@@ -37,8 +37,46 @@ function figura(nome) {
   const geo = {}, nx = G.qualita === 'bassa' ? 13 : GX, ny = G.qualita === 'bassa' ? 22 : GY, sx = GX / nx, sy = GY / ny; for (const k in F.q) for (const sp of [0, 1]) { const q = F.q[k], Z = atob(q.z), [x, y, w, h] = q.r, W = w * q.k, H = h * q.k, g = new THREE.PlaneGeometry(W, H, nx, ny), p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, c = q.c, Y = new Float32Array(p.count), M = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const a = u.getX(i), b = u.getY(i), px = (a * w - c) * q.k * (sp ? -1 : 1), z = Z.charCodeAt(Math.round((1 - b) * ny) * sy * (GX + 1) + Math.round(a * nx) * sx) / 255 * .45; Y[i] = k === 'b' || k === 'p' ? 0 : b; M[i * 2 + 1] = sp; p.setXYZ(i, px, b * H + (q.y || 0), z - .10); n.setXYZ(i, 0, 0, 1); u.setXY(i, (x + a * w) / F.L, 1 - (y + (1 - b) * h) / F.A); } if (sp) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } } g.setAttribute('uv2y', new THREE.BufferAttribute(Y, 1)); g.setAttribute('aMateria', new THREE.BufferAttribute(M, 2)); g.userData = {}; geo[k + (sp ? 'm' : '')] = g; }
   return materiaFigura[nome] = { m, geo, F };
 }
+// ---------- mezzo busto dei dialoghi: bocca, occhi, sopracciglia, testa e mani si muovono
+const BUSTO = `uniform sampler2D uRil, uFoglio; uniform vec4 uCella, uGe, uFac, uBoc, uOcA, uOcB, uSop, uMuovi, uTes; uniform vec3 uVoc; uniform vec2 uColl; uniform float uTempoB; vec2 gUv; float gPelle;
+float goccia(vec2 p, vec2 c, vec2 r){ vec2 d=(p-c)/r; return exp(-dot(d,d)); }
+vec2 inFoglio(vec2 p, vec2 i){ return vec2(uCella.x*(clamp(p.x,.002,.998)+i.x), 1.-uCella.y*(clamp(p.y,.002,.998)+i.y)); }
+vec2 inPezza(vec2 q, float i){ return vec2(uCella.z*(clamp(q.x,.01,.99)+i), 1.-(uCella.y*2.+uCella.w*clamp(q.y,.01,.99))); }
+vec4 busto(vec2 uv){
+  vec2 p=vec2(uv.x/uCella.x,(1.-uv.y)/uCella.y); float asp=uColl.y;
+  // la testa ruota e annuisce attorno al collo; spalle e braccia respirano
+  float te=1.-smoothstep(uColl.x-.07,uColl.x+.05,p.y); vec2 pv=vec2(uFac.x+uFac.z*.5,uColl.x+.02), d=(p-pv)*vec2(1.,asp); float an=uTes.x*te; d=vec2(d.x*cos(an)-d.y*sin(an),d.x*sin(an)+d.y*cos(an)); p=mix(p,pv+d/vec2(1.,asp),te); p+=vec2(uTes.y,uTes.z)*te;
+  float la=smoothstep(.14,.36,abs(p.x-pv.x))*(1.-te); p.y+=la*uTes.w*sin(uTempoB*4.1+sign(p.x-pv.x)*1.3)*.5+la*uTes.w*.5*sin(uTempoB*6.7); p.x+=la*uTes.w*.5*sin(uTempoB*3.3);
+  // mandibola, sopracciglia, sguardo: piccole deformazioni del disegno
+  float ap=uVoc.x+uVoc.z*.5+uVoc.y*.25; p.y-=ap*uBoc.w*.30*goccia(p,uBoc.xy+vec2(0.,uBoc.w*1.6),vec2(uBoc.z*1.7,uBoc.w*1.5));
+  vec2 f=p; float sA=goccia(p,uSop.xy,vec2(uSop.w*1.1,uSop.w*.62)), sB=goccia(p,uSop.zw*vec2(1.,0.)+vec2(0.,uSop.y),vec2(uSop.w*1.1,uSop.w*.62)); f.y+=(sA+sB)*uMuovi.z*uSop.w*.34; f.x+=(sA-sB)*min(0.,uMuovi.z)*-uSop.w*.16;
+  float oA=goccia(p,uOcA.xy,uOcA.zw*vec2(.62,.80)), oB=goccia(p,uOcB.xy,uOcB.zw*vec2(.62,.80)); f-=uMuovi.xy*(oA+oB);
+  vec4 t=texture2D(uFoglio,inFoglio(f,vec2(0.))), ge=mix(texture2D(uFoglio,inFoglio(p,uGe.xy)),texture2D(uFoglio,inFoglio(p,uGe.zw)),uTes2); vec4 c=mix(ge,t,te); gUv=te>.5?inFoglio(f,vec2(0.)):inFoglio(p,uTes2>.5?uGe.zw:uGe.xy);
+  vec2 q=(p-uFac.xy)/uFac.zw; float mb=smoothstep(1.,.55,length((p-uBoc.xy-vec2(0.,uBoc.w*.25))/(uBoc.zw*vec2(1.25,1.45)))), so=uVoc.x+uVoc.y+uVoc.z;
+  if(so>.01&&mb>.001){ vec3 b=(texture2D(uFoglio,inPezza(q,0.)).rgb*uVoc.x+texture2D(uFoglio,inPezza(q,1.)).rgb*uVoc.y+texture2D(uFoglio,inPezza(q,2.)).rgb*uVoc.z)/so; c.rgb=mix(c.rgb,b,mb*min(1.,so)); }
+  if(uMuovi.w>.01){ vec4 o=abs(p.x-uOcA.x)<abs(p.x-uOcB.x)?uOcA:uOcB; vec2 e=(p-o.xy)/o.zw; float me=smoothstep(1.,.62,length(e*vec2(.72,.60))); float ciglio=mix(-1.5,1.1,uMuovi.w); c.rgb=mix(c.rgb,texture2D(uFoglio,inPezza(q,3.)).rgb,me*smoothstep(ciglio+.30,ciglio-.10,e.y)); }
+  return c; }`.replace('uniform float uTempoB;', 'uniform float uTempoB, uTes2;');
+const busti = {};
+function mezzoBusto(nome) {
+  const B = FIGURE[nome].bu; if (!B) return null; if (busti[nome]) return busti[nome]; const V4 = (...a) => ({ value: new THREE.Vector4(...a) }), P = B.P, cw = B.w / B.L, ch = B.h / B.A;
+  const fo = trama(B, 'img', true), u = { uFoglio: { value: fo }, uRil: { value: trama(B, 'nor') }, uCella: V4(cw, ch, B.f / B.L, B.f / B.A), uGe: V4(0, 0, 0, 0), uFac: V4(...P.faccia), uBoc: V4(...P.bocca), uOcA: V4(...P.occhi[0]), uOcB: V4(...P.occhi[1]), uSop: V4(P.sopr[0][0], P.sopr[0][1], P.sopr[1][0], P.sopr[2]), uMuovi: V4(0, 0, 0, 0), uTes: V4(0, 0, 0, 0), uVoc: { value: new V3() }, uColl: { value: new THREE.Vector2(P.collo, B.h / B.w) }, uTempoB: { value: 0 }, uTes2: { value: 0 } };
+  const m = G.materiale({ map: fo, alphaTest: .5, side: THREE.DoubleSide }, { chiave: 'busto', uniformi: u, pF: BUSTO, colore: 'vec4 bb=busto(vMapUv); vec4 ril=texture2D(uRil,gUv); gOmb=ril.b; gRuv=.72; gRif=.5; diffuseColor=vec4(bb.rgb*1.25*mix(.72,1.,ril.b),bb.a);', normale: 'vec2 rn=(ril.rg*2.-1.)*1.05; normal=normalize(vAX*rn.x+vAY*rn.y+vAZ*sqrt(max(.06,1.-dot(rn,rn))));' });
+  const Z = atob(B.z), W = B.w * B.k, H = B.h * B.k, g = new THREE.PlaneGeometry(W, H, GX, GY), p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv; for (let i = 0; i < p.count; i++) { const a = t.getX(i), b = t.getY(i); p.setXYZ(i, (a - P.centro) * W, b * H + B.y, Z.charCodeAt(Math.round((1 - b) * GY) * (GX + 1) + Math.round(a * GX)) / 255 * .45 - .10); n.setXYZ(i, 0, 0, 1); t.setXY(i, a * cw, 1 - (1 - b) * ch); } g.setAttribute('aMateria', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2)); g.userData = {};
+  return busti[nome] = { g, m, u, s: { a: 0, e: 0, o: 0, sop: 0, gx: 0, gy: 0, mx: 0, my: 0, prossimo: 0, bat: 2, ges: 0, da: 0, mix: 1, ener: 0, t: 0, id: null } };
+}
+const molla = (x, y, k) => x + (y - x) * Math.min(1, k);
+// un fotogramma di recitazione: id della battuta e secondi trascorsi danno la bocca; COPIONE.recita da' espressione e gesto
+function recita(a, dt, id, sec, durata) {
+  const B = busti[a.tipo]; if (!B) return; const s = B.s, u = B.u, L = id && window.LABIALE && LABIALE[id], R = id && COPIONE.recita[id] || [0, 0, ''], c = L && a.parla ? L[Math.floor(sec / .04)] || '-' : '-', f = durata ? sec / durata : 0; s.t += dt; if (id !== s.id) { s.id = id; }
+  const v = { a: [1, 0, 0], e: [0, .95, 0], i: [0, .7, 0], o: [0, 0, 1], u: [0, 0, .8], c: [.12, .32, 0] }[c] || [0, 0, 0], k = dt * 20; s.a = molla(s.a, v[0], k); s.e = molla(s.e, v[1], k); s.o = molla(s.o, v[2], k); s.ener = molla(s.ener, a.parla && c !== '-' ? 1 : 0, dt * 4); u.uVoc.value.set(s.a, s.e, s.o);
+  if (s.t > s.prossimo) { s.prossimo = s.t + .5 + Math.random() * 1.9; const via = Math.random() < (a.parla ? .35 : .22); s.mx = via ? (Math.random() - .5) * 2 : 0; s.my = via ? (Math.random() - .6) * .8 : 0; } s.gx = molla(s.gx, s.mx, dt * 22); s.gy = molla(s.gy, s.my, dt * 22);
+  s.bat -= dt; if (s.bat < -.17) s.bat = 1.6 + Math.random() * 3.2; const ch = s.bat < 0 ? Math.sin(Math.min(1, -s.bat / .17) * Math.PI) : 0; const acc = a.parla ? R[0] * (.65 + .35 * Math.sin(s.t * 2.3)) + s.ener * .28 * Math.max(0, Math.sin(s.t * 5.3)) : a.ascolta2 || 0; s.sop = molla(s.sop, acc, dt * 7);
+  const P = FIGURE[a.tipo].bu.P, oc = P.occhi[0]; u.uMuovi.value.set(s.gx * oc[2] * .24, s.gy * oc[3] * .22, s.sop, ch);
+  const annuisce = R[2] === 'si' && f < .45 ? Math.sin(f * 30) * .007 : 0, nega = R[2] === 'no' && f < .5 ? Math.sin(f * 34) * .010 : 0; u.uTes.value.set(Math.sin(s.t * .9) * .012 + s.ener * Math.sin(s.t * 2.9) * .020 + s.gx * .008, Math.sin(s.t * .7) * .002 + nega, Math.sin(s.t * 1.2) * .0018 + s.ener * Math.sin(s.t * 4.3) * .004 + annuisce, .0012 + s.ener * .006); u.uTempoB.value = s.t;
+  const vuole = a.parla && f > .06 && f < .90 ? R[1] : 0; if (vuole !== s.ges && s.mix >= 1) { s.da = s.ges; s.ges = vuole; s.mix = 0; } s.mix = Math.min(1, s.mix + dt * 4.5); const cella = i => [i % 2, i >> 1]; u.uGe.value.set(...cella(s.da), ...cella(s.ges)); u.uTes2.value = s.mix * s.mix * (3 - 2 * s.mix);
+}
 function persona(nome) {
-  const { m, geo, F } = figura(nome), g = new THREE.Group(), dentro = new THREE.Group(), quadro = new THREE.Group(), a = { tipo: nome, g, dentro, quadro, h: F.h, m: lampo(), parla: 0, passo: 0, fase: Math.random() * 6, attacco: 0, vista: 'f', verso: 0, t: 0, arma: { visible: true } }, q = {}; g.add(dentro); dentro.add(quadro); for (const k in geo) { const o = G.pezzo(geo[k], m, k[0] !== 'b' && k[0] !== 'p'); o.visible = false; quadro.add(o); q[k] = o; } a.pezzi = q; a.orma = G.pezzo(orma.g, orma.m, false); a.orma.position.y = .035; a.orma.scale.set(F.h * .62, 1, F.h * .46); g.add(a.orma);
+  const { m, geo, F } = figura(nome), g = new THREE.Group(), dentro = new THREE.Group(), quadro = new THREE.Group(), a = { tipo: nome, g, dentro, quadro, h: F.h, m: lampo(), parla: 0, passo: 0, fase: Math.random() * 6, attacco: 0, vista: 'f', verso: 0, t: 0, arma: { visible: true } }, q = {}; g.add(dentro); dentro.add(quadro); for (const k in geo) { const o = G.pezzo(geo[k], m, k[0] !== 'b' && k[0] !== 'p'); o.visible = false; quadro.add(o); q[k] = o; } a.pezzi = q; { const b = mezzoBusto(nome); if (b) { const o = G.pezzo(b.g, b.m, true); o.visible = false; quadro.add(o); q.bu = o; } } a.orma = G.pezzo(orma.g, orma.m, false); a.orma.position.y = .035; a.orma.scale.set(F.h * .62, 1, F.h * .46); g.add(a.orma);
   const tiene = { betulla: ['bastone', -.44, .95], tor1: ['lancia', -.46, .98], tor2: ['clava', -.60, .86] }[nome]; if (tiene && !q.f0) { a.arma = arma(tiene[0]); a.arma.position.set(tiene[1], tiene[2], .09); quadro.add(a.arma); a.armaX = tiene[1]; } const testa = new V3(0, F.testa, 0); a.testaMondo = v => dentro.localToWorld((v || new V3()).copy(testa).setY(testa.y - (a.seduto ? F.h * .44 : 0)));
   a.anima = (t, dt, vel = 0) => {
     t += a.fase; a.t = t; a.vel = vel; a.passo += vel * dt * 1.55 / (F.h / 1.82); a.attacco = Math.max(0, a.attacco - dt * 2.4); const k = Math.min(1, vel / 2.6), p = a.passo; dentro.position.y = Math.abs(Math.sin(p * 2)) * .045 * k; dentro.rotation.set(0, 0, 0);
@@ -50,8 +88,8 @@ function guarda(cam, primo) {
   for (const a of vive) {
     let o = a.g, yaw = 0, ok = true; while (o) { if (!o.visible) ok = false; yaw += o.rotation.y; if (!o.parent) break; o = o.parent; } if (!o.isScene) { if ((a.via = (a.via || 0) + 1) > 1200) vive.delete(a); continue; } a.via = 0; if (!ok) continue;
     a.g.getWorldPosition(vW); let r = Math.atan2(cam.position.x - vW.x, cam.position.z - vW.z) - yaw; r = Math.atan2(Math.sin(r), Math.cos(r)); const R = Math.abs(r), q = a.pezzi, is = .10; let v = a.vista; if (v === 'f' ? R > .80 + is : v === 's' ? R < 2.35 - is : R < .80 - is || R > 2.35 + is) v = R < .80 ? 'f' : R > 2.35 ? 's' : 'l'; a.vista = v; const asse = v === 'f' ? 0 : v === 's' ? (r > 0 ? Math.PI : -Math.PI) : r > 0 ? 1.571 : -1.571, giro = r - asse; a.quadro.rotation.y = r - giro * .42; if (Math.abs(r) > .06) a.verso = r > 0 ? 'm' : '';
-    let k = v, sp = v === 'l' ? a.verso : ''; const bocca = a.parla && Math.sin(a.t * 11) + Math.sin(a.t * 7.3) * .8 > -.1;
-    if (primo && primo.includes(a) && q.b) { k = bocca ? 'p' : 'b'; sp = a.verso; }
+    let k = v, sp = v === 'l' ? a.verso : '';
+    if (primo && primo.includes(a) && q.bu) { k = 'bu'; sp = ''; a.quadro.rotation.y = r * .8; }
     else if (a.seduto && q.g) k = v === 'f' ? 'g' : v === 'l' ? 'gl' : 'gs';
     else if (q.f1) { const armato = a.arma.visible; if (a.carica && v !== 's') { k = 'a0'; sp = a.verso; } else if (a.attacco > .15 && v !== 's') { k = 'a1'; sp = a.verso; } else if (a.vel > .3) { const due = Math.sin(a.passo * 2) > 0; k = v === 'f' ? (due ? 'f1' : 'f0') : v === 'l' ? (due ? 'l1' : 'l') : due ? 's1' : 's'; } else if (v === 'f') k = armato ? 'f0' : 'f'; }
     if (a.tipo === 'betulla' && a.arma.children) a.arma.scale.setScalar(primo && primo.includes(a) ? .0001 : 1);
@@ -94,5 +132,5 @@ function inMano() {
   { const u = asse(f('flauto'), [-.20, .02, -.20], [1.02, 0, .12]); pezzo(u, 'flauto', [0, 0, 0], [0, 0, 0], 1.2); mano(u, [0, -.07, 0], [-.7, .35, 0]); mano(u, [0, .07, 0], [-.7, -.35, 0], true); }
   g.parti = q; return g;
 }
-window.Animali = { crea: n => { const a = FIGURE[n] ? persona(n) : bestia(n); G.registra(a.g, a.h * 1.15 + (a.lungo || 0) * 1.6, a.m.emissive); return a; }, inMano, gFreccia, gLancia, gRete, materia, guarda };
+window.Animali = { crea: n => { const a = FIGURE[n] ? persona(n) : bestia(n); G.registra(a.g, a.h * 1.15 + (a.lungo || 0) * 1.6, a.m.emissive); return a; }, inMano, gFreccia, gLancia, gRete, materia, guarda, recita };
 })();

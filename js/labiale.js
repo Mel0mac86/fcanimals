@@ -1,0 +1,2 @@
+// Movimento della bocca battuta per battuta, generato da strumenti/labiale.py: una lettera ogni 40 ms.
+window.LABIALE = {"o4":"-caaaoooccii--u-ooii-oocc-uuiiceecaaccaaccc-iaa--------------------eeccaaaaa--------cooocaaa--oocoo--------------aaaciiicaa--eeecceeeecaaaci-coooc--aa----","x3":"-iccciiaac-iiooociee-aacciaac-oceecooocc-eee-caaacceee---------uccaa--e-ccuucaaa---------------------------uaaaccee--icaacciaac---oociiceecaaa-acceeccceee-ee-ecccooccuu--aaaceee---"};

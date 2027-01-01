@@ -1,4 +1,5 @@
 // Copione del gioco. La parte dopo "=" e' JSON puro: la legge anche strumenti/genera_voci.py.
+// recita: id -> [sopracciglia (-1 aggrottate, 1 alzate), gesto (0 niente, 1 spiega, 2 mano sul cuore, 3 mani aperte), testa].
 // battute: id -> [personaggio, testo]. Ogni id ha il suo file voci/<id>.mp3
 window.COPIONE = {
 "nomi": {
@@ -111,6 +112,17 @@ window.COPIONE = {
   "z2a": ["betulla", "Sul ghiaccio, lontano, se ne accese un'altra. Da allora le due fiamme si salutano, ogni sera."],
   "z2b": ["betulla", "Intorno sedevano in tanti, gente del lago e gente della tormenta, e nessuno sapeva più chi fosse chi."],
   "z3": ["betulla", "E Sasso? Sasso fa ancora la guardia. Ma adesso, ogni tanto, qualcuno gli dà il cambio."]
+},
+"recita": {
+  "a1": [-0.5, 1, ""], "a2": [-0.3, 2, "no"], "a3": [-0.6, 1, ""], "sa": [-0.6, 2, "si"], "ba": [0.4, 1, ""], "sb": [0.7, 3, ""], "bb": [0.5, 0, "si"],
+  "a4": [-0.3, 1, ""], "a5": [0.2, 3, "no"], "ar0": [0.4, 3, ""], "ar1": [0.6, 1, "si"], "ar2": [0.3, 1, "si"], "ar3": [0.8, 3, ""], "m1": [0.5, 1, ""],
+  "m2": [0.8, 3, ""], "m3": [0.3, 0, "si"], "o1": [0.9, 3, "no"], "o2": [-0.3, 1, ""], "o3": [0.3, 1, ""], "oa": [-0.4, 0, "no"], "oaa": [1, 3, ""],
+  "ob": [0.4, 1, "si"], "obb": [1, 3, "si"], "o4": [0.3, 1, ""], "or": [0.1, 1, "no"], "e1": [-0.2, 1, "no"], "e2": [0.8, 1, ""], "e3": [0.4, 2, ""],
+  "e4": [0.5, 1, ""], "ea": [0.7, 3, ""], "eaa": [0.3, 0, "si"], "eb": [0.9, 3, ""], "ebb": [0.2, 2, "no"], "e5": [0.7, 1, "si"], "er": [0.3, 1, ""],
+  "n1": [0.5, 3, ""], "n2": [0.8, 3, ""], "n3": [-0.4, 2, ""], "na": [-0.7, 1, ""], "naa": [0.2, 1, "no"], "nb": [0.8, 3, ""], "nbb": [-0.1, 2, ""],
+  "n4": [0.3, 1, ""], "n5": [0.6, 1, ""], "nr": [-0.3, 1, ""], "h1": [1, 3, ""], "h2": [-0.3, 2, "si"], "h3": [0.8, 2, "si"], "hr": [0.8, 1, ""],
+  "x1": [0.1, 0, ""], "x2": [-0.7, 1, ""], "x3": [-0.6, 2, ""], "xa": [-0.1, 2, "no"], "xaa": [-0.9, 1, ""], "xb": [-0.6, 1, "no"], "xbb": [-0.7, 2, ""],
+  "x4": [-1, 1, ""], "k1": [0.1, 2, "si"], "ka": [0.4, 1, ""], "kaa": [0.5, 0, "si"], "kb": [0.2, 1, "si"], "kbb": [0.9, 3, ""]
 },
 "scene": {
   "intro": ["i1", "i2", "i3"],

@@ -16,7 +16,7 @@ function mostra(id, forza) {
 }
 function di(id, fine) {   // battuta principale: una alla volta, interrompe la precedente
   zitto(); el.grido.pause();
-  const a = el.scena, c = corrente = { id, muta: false }; let finita = false;
+  const a = el.scena, c = corrente = { id, muta: false, da: performance.now() }; let finita = false;
   const chiudi = () => { if (finita || corrente !== c) return; finita = true; clearTimeout(c.timer); corrente = null; mostra(null); fine && fine(); };
   const senzaVoce = () => { if (corrente !== c || c.muta) return; c.muta = true; mostra(id, true); c.timer = setTimeout(chiudi, 1200 + B[id][1].length * 62); }; // se l'audio manca, il testo appare comunque
   a.onended = () => { c.timer = setTimeout(chiudi, 260); }; a.onerror = senzaVoce;
@@ -34,7 +34,7 @@ function grida(id, vol = 1) { // battute volanti in gioco: non coprono mai i dia
 const voce = {
   di, grida, sequenza, zitto() { coda = []; zitto(); el.grido.pause(); mostra(null); },
   salta() { corrente && corrente.chiudi && (el.scena.pause(), corrente.chiudi()); },
-  get chi() { return corrente ? B[corrente.id][0] : null; }, get attiva() { return !!corrente; }, get id() { return corrente && corrente.id; },
+  get chi() { return corrente ? B[corrente.id][0] : null; }, get attiva() { return !!corrente; }, get id() { return corrente && corrente.id; }, get tempo() { return !corrente ? 0 : corrente.muta ? (performance.now() - corrente.da) / 1000 : el.scena.currentTime; }, get durata() { return !corrente ? 0 : !corrente.muta && el.scena.duration > 0 ? el.scena.duration : ((window.LABIALE || {})[corrente.id] || '').length * .04; },
   aggiornaSottotitoli() { mostra(corrente ? corrente.id : null, corrente && corrente.muta); },
   pausa(si) { if (!corrente || corrente.muta) return; if (si) el.scena.pause(); else el.scena.play().catch(() => {}); },
   sblocca() { for (const a of Object.values(el)) { a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; const p = a.play(); p && p.catch(() => {}); } }
