@@ -42,5 +42,5 @@ if __name__ == '__main__':
         n = f.stem[:-3]
         if sys.argv[2:] and n not in sys.argv[2:]: continue
         T = np.array(json.loads(f.read_text()))[:, :2]; im = Image.open(f.with_suffix('.png')).convert('RGB'); fh = np.linalg.norm(T[10] - T[152]); c = (T[10] + T[152]) / 2; l = fh * 1.5; o = c - l / 2; k = N / l; q = np.asarray(im.crop((round(o[0]), round(o[1]), round(o[0] + l), round(o[1] + l))).resize((N, N), Image.LANCZOS)).astype(float); P = (T - o) * k; h = fh * k
-        for v, r in (('ma', bocca(q, P, h, .135, .96, .075, .030)), ('me', bocca(q, P, h, .060, 1.14, .022, .034)), ('mo', bocca(q, P, h, .095, .68, .045, .0)), ('oc', chiusi(q, P, h))): Image.fromarray(np.clip(r, 0, 255).astype('uint8')).save(cart / f'{n}_{v}.png'); (cart / f'{n}_{v}.json').unlink(missing_ok=True)
+        for v, r in (('ma', bocca(q, P, h, .105, .98, .060, .028)), ('me', bocca(q, P, h, .060, 1.14, .022, .034)), ('mo', bocca(q, P, h, .080, .74, .040, .0)), ('oc', chiusi(q, P, h))): Image.fromarray(np.clip(r, 0, 255).astype('uint8')).save(cart / f'{n}_{v}.png'); (cart / f'{n}_{v}.json').unlink(missing_ok=True)
         print(n, round(fh), 'px di viso', flush=True)

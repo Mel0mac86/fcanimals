@@ -1,9 +1,9 @@
-{"sasso":{"h": 1.84, "testa": 0.1, "viso": 0.13, "busto": [0.6, 0.33, 0.25], "pari": ["l", "s"]},
-"betulla":{"h": 1.64, "testa": 0.125, "viso": 0.12, "busto": [0.6, 0.33, 0.25], "pari": ["l", "s"]},
-"corno":{"h": 1.92, "testa": 0.115, "viso": 0.12, "busto": [0.6, 0.33, 0.25], "pari": ["l", "s"]},
-"felce":{"h": 1.68, "testa": 0.125, "viso": 0.12, "busto": [0.6, 0.33, 0.25], "pari": ["l", "s"]},
-"lontra":{"h": 1.72, "testa": 0.12, "viso": 0.12, "busto": [0.6, 0.33, 0.25], "pari": ["l", "s"]},
-"ghianda":{"h": 1.24, "testa": 0.185, "viso": 0.14, "busto": [0.6, 0.33, 0.25], "pari": ["l", "s"]},
-"brina":{"h": 2.04, "testa": 0.19, "viso": 0.12, "busto": [0.6, 0.33, 0.25], "sella_y": {}, "pari": ["l", "s"]},
-"tor1":{"h": 1.84, "testa": 0.12, "viso": 0.12, "busto": [0.6, 0.33, 0.25], "pari": ["l", "s"]},
-"tor2":{"h": 1.96, "testa": 0.11, "viso": 0.12, "busto": [0.6, 0.33, 0.25], "pari": ["l", "s"]}}
+{"sasso":{"h": 1.84, "testa": 0.1, "viso": 0.13, "pari": ["l", "s"]},
+"betulla":{"h": 1.64, "testa": 0.125, "viso": 0.12, "pari": ["l", "s"]},
+"corno":{"h": 1.92, "testa": 0.115, "viso": 0.12, "pari": ["l", "s"], "busto_k": 0.86},
+"felce":{"h": 1.68, "testa": 0.125, "viso": 0.12, "pari": ["l", "s"]},
+"lontra":{"h": 1.72, "testa": 0.12, "viso": 0.12, "pari": ["l", "s"]},
+"ghianda":{"h": 1.24, "testa": 0.185, "viso": 0.14, "pari": ["l", "s"]},
+"brina":{"h": 2.04, "testa": 0.19, "viso": 0.12, "sella_y": {}, "pari": ["l", "s"]},
+"tor1":{"h": 1.84, "testa": 0.12, "viso": 0.12, "pari": ["l", "s"]},
+"tor2":{"h": 1.96, "testa": 0.11, "viso": 0.12, "pari": ["l", "s"]}}
