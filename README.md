@@ -15,7 +15,7 @@ Apri `index.html` in un browser recente (non serve installare nulla), oppure:
 | --- | --- |
 | W A S D, mouse | muoversi, guardare |
 | Clic | colpire; con l'arco tenere premuto e rilasciare |
-| 1 2 3 4, rotella | clava, arco, lancia, torcia |
+| Da 1 a 6, rotella | clava, arco, lancia, torcia, rete, bastone d'ambra |
 | E | raccogliere, parlare, suonare il flauto |
 | Tab | sacca: costruire oggetti e imparare abilità |
 | Q / F | curarsi / mandare il compagno contro il bersaglio |
@@ -33,7 +33,17 @@ In Alta e Media i materiali sono fisici (PBR): ogni materia ha la sua ruvidità,
 e i riflessi da una mappa del cielo che segue l'ora del giorno. In Bassa si usano materiali più leggeri.
 Piante, creature, risorse, frecce e fuochi usano il GPU instancing: i pezzi uguali si disegnano in un solo comando
 (`istanze()` in `js/grafica.js`); gli oggetti fissi sono uniti per zona.
-Tutte le trame sono calcolate all'avvio: non ci sono immagini esterne.
+Le trame sono calcolate all'avvio; le sole immagini sono i ritratti dei personaggi (`img/`), ritagliati dalla tavola del progetto.
+
+### Personaggi, animali e armi
+
+Sono sculture generate da codice seguendo la tavola: forme continue (campi di distanza) trasformate in maglie con due livelli
+di dettaglio, poi montate su perni e animate. Stanno tutte in `js/modelli.js`. Per cambiarle:
+
+    pip install numpy scikit-image fast-simplification
+    python strumenti/scolpisci.py sasso lupo clava     # solo questi; senza nomi rifà tutto
+
+Il risultato si vede nel gioco. I volti stanno in `strumenti/persone.py`, gli animali in `strumenti/bestie.py`, armi e mani in `strumenti/armi.py`.
 
 ## Voci e sottotitoli
 
@@ -52,7 +62,8 @@ Dopo aver cambiato una battuta, rigenera la sua voce:
 
 - `js/grafica.js`: trame procedurali, materiali, pellicce, erba, fuoco, nebbia, effetti finali
 - `js/mondo.js`: valle, vegetazione, accampamenti, acqua, cielo
-- `js/animali.js`: persone, animali, armi
+- `js/modelli.js`: sculture di persone, animali e armi (generato)
+- `js/animali.js`: montaggio e animazione di persone, animali e armi
 - `js/suono.js`: voci, effetti e musica (sintetizzati al momento)
 - `js/gioco.js`: comandi, creature, costruzione, missioni, dialoghi
 - `js/three.min.js`: [three.js](https://threejs.org) 0.160.1 (MIT)

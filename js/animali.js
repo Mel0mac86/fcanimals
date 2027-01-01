@@ -1,9 +1,6 @@
-// Gente, animali e armi: sculture (js/modelli.js) montate su perni, animate via codice.
+// Animali e armi: sculture (js/modelli.js) montate su perni. Persone: figure 2.5D (js/figure.js).
 (() => {
-const { fondi, M } = Mondo, G = Grafica, V3 = THREE.Vector3, mat = o => G.corpo(o);
-const [sA, sB] = { alta: [20, 15], media: [16, 12], bassa: [10, 7] }[G.qualita], S = new THREE.SphereGeometry(1, sA, sB), P0 = new THREE.IcosahedronGeometry(1, 0), I1 = new THREE.SphereGeometry(1, sA * .6 | 0, sB * .6 | 0), K = new THREE.ConeGeometry(1, 1, 10), L = new THREE.CylinderGeometry(1, 1, 1, 14), B = new THREE.BoxGeometry(1, 1, 1);
-const T = (r, t, a = 6.3) => new THREE.TorusGeometry(r, t, 7, 18, a), Cn = (a, b) => new THREE.CylinderGeometry(a, b, 1, 10);
-const due = f => [-1, 1].flatMap(f);
+const G = Grafica, V3 = THREE.Vector3, mat = o => G.corpo(o);
 
 // ---------- sculture: posizioni, normali, colori, materia e pelo arrivano compressi
 const RIG = MODELLI.testa, dati = (() => { const b = atob(MODELLI.dati), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); MODELLI.dati = ''; return u.buffer; })();
@@ -25,32 +22,39 @@ const occhio = (r, iride, pelle) => cache['o' + r + iride + pelle] ||= (() => { 
   const l = new THREE.SphereGeometry(r * 1.10, 18, 9, 0, 6.2832, 0, 1.32).toNonIndexed(), q = l.attributes.position.count, D = new Float32Array(q * 3), W = new Float32Array(q * 2), k = new THREE.Color(pelle).multiplyScalar(.82); for (let i = 0; i < q; i++) { k.toArray(D, i * 3); W[i * 2] = .5; W[i * 2 + 1] = 1; } l.setAttribute('color', new THREE.BufferAttribute(D, 3)); l.setAttribute('aMateria', new THREE.BufferAttribute(W, 2)); l.deleteAttribute('uv'); return [g, l]; })();
 const gruppo = (padre, [x, y, z]) => { const g = new THREE.Group(); g.position.set(x, y, z); padre.add(g); return g; }, sp = ([x, y, z]) => [-x, y, z];
 
-// ---------- persone
-const ARMATE = { tor1: 'lancia', tor2: 'clava', betulla: 'bastone' };
-const arma = k => { const g = new THREE.Group(); for (const p in RIG[k].parti) { if (p === 't') continue; const o = G.pezzo(maglia(k, p, G.qualita === 'bassa' ? 1 : 0), materia); o.geoB = maglia(k, p, 1); g.add(o); } return g; };
-function persona(nome) {
-  const o = RIG[nome], g = new THREE.Group(), dentro = new THREE.Group(), a = { tipo: nome, g, dentro, h: o.h, m: lampo(), parla: 0, passo: 0, fase: Math.random() * 6, attacco: 0, peli: [] }, sc = o.h / 1.82; g.add(dentro); dentro.scale.setScalar(sc);
-  parte(a, dentro, nome, 'c', { den: 210 }); a.testa = gruppo(dentro, o.collo); if (o.bimba) a.testa.scale.setScalar(1.52); else a.testa.scale.setScalar(1.08); parte(a, a.testa, nome, 't', { den: 260 }); parte(a, a.testa, nome, 'v', { den: 260 }); a.mand = gruppo(a.testa, o.cardine); parte(a, a.mand, nome, 'm', { den: 260 });
-  const [gO, gP] = occhio(o.ro, o.iride, o.pelle); a.occhi = []; a.palp = []; for (const s of [-1, 1]) { const e = gruppo(a.testa, [o.occhi[0] * s, o.occhi[1], o.occhi[2]]), b = G.pezzo(gO, materia, false), l = G.pezzo(gP, materia, false); l.minuto = true; e.add(b, l); a.occhi.push(b); a.palp.push(l); }
-  const arto = (k1, k2, p1, p2, s) => { const q = s < 0 ? sp : x => x, u = gruppo(dentro, q(p1)); parte(a, u, nome, k1, { spec: s < 0 }); const d = gruppo(u, q(p2)); parte(a, d, nome, k2, { spec: s < 0 }); return [u, d]; };
-  [a.bd, a.ad] = arto('b', 'a', o.spalla, o.gomito, -1); [a.bs, a.as] = arto('b', 'a', o.spalla, o.gomito, 1); [a.gd, a.sd] = arto('g', 's', o.anca, o.ginocchio, -1); [a.gs, a.ss] = arto('g', 's', o.anca, o.ginocchio, 1);
-  a.pugno = gruppo(a.ad, sp(o.mano)); const ar = ARMATE[nome]; if (ar) { a.arma = arma(ar); a.arma.rotation.x = Math.PI / 2; a.pugno.add(a.arma); }
-  const alt = o.bimba ? .245 : .175; a.testaMondo = v => a.testa.getWorldPosition(v || new V3()).add(new V3(0, alt * sc, 0)); const ampia = o.veste ? .38 : 1, cur = nome === 'betulla' ? .10 : 0;
-  a.anima = (t, dt, vel = 0) => {
-    t += a.fase; a.passo += vel * dt * 1.9 / sc; const p = a.passo, s = Math.sin(p), c = Math.cos(p), q = Math.min(1, vel / 2.6), cor = Math.min(1, Math.max(0, (vel - 3) / 3)), pr = a.parla ? 1 : 0, A = (.48 + cor * .32) * q * ampia, re = Math.sin(t * 1.5); a.attacco = Math.max(0, a.attacco - dt * 2.4);
-    dentro.position.y = (Math.abs(c) * .035 - .02) * q * sc; dentro.rotation.set(q * .05 + cor * .10 + cur, 0, s * .025 * q); dentro.rotation.y = s * .06 * q;
-    a.gd.rotation.set(-s * A, 0, 0); a.gs.rotation.set(s * A, 0, 0); a.sd.rotation.x = q * ampia * (.08 + (.75 + cor * .6) * Math.max(0, c)); a.ss.rotation.x = q * ampia * (.08 + (.75 + cor * .6) * Math.max(0, -c));
-    const bt = (t + a.fase * 3) % 4.3, ch = bt < .15 ? Math.sin(bt / .15 * Math.PI) : 0, gx = Math.sin(t * .9) > .55 ? .14 : Math.sin(t * .47) < -.6 ? -.16 : 0; for (const l of a.palp) l.rotation.x = -.13 + ch * .78; for (const e of a.occhi) { e.rotation.y += (gx * (1 - pr) - e.rotation.y) * Math.min(1, dt * 14); }
-    a.mand.rotation.x = pr * (.03 + .20 * Math.abs(Math.sin(t * 10.5) * Math.sin(t * 6.3))); a.testa.rotation.set(Math.sin(t * 1.3) * .025 + pr * Math.sin(t * 4.2) * .05 - cur * .9 - q * .04, Math.sin(t * .6) * .07, pr * Math.sin(t * 2.7) * .05);
-    let u = s * .42 * q * (1 + cor * .5), w = -u, eu = -.22 - q * .35 - cor * .8, ew = eu, zu = -.07 - re * .008, zw = .07 + re * .008; // u/eu: braccio destro, w/ew: sinistro
-    if (pr) { const k = .5 + .5 * Math.sin(t * 1.7), j = .5 + .5 * Math.sin(t * 2.3 + 2); w -= .25 + .25 * k; ew = -.9 - .5 * Math.sin(t * 3.1) * .5 - .3 * k; zw += .10; if (!ar) { u -= .20 * j + .1; eu = -.5 - .7 * j; } } let inc = -.25;
-    if (ar === 'bastone') { u = -.42 + s * .12 * q; eu = -.95; inc = -Math.PI / 2; } if (ar === 'lancia') { if (a.carica) { u = -2.35; eu = -.95; inc = -.05; w = -1.15; ew = -.25; } else { u = -.30 - a.attacco * 1.5; eu = -.95 + a.attacco * .8; inc = -1.25 + a.attacco * 1.2; } a.arma.visible = a.attacco < .15; } if (ar === 'clava') { if (a.carica) { u = -2.7; eu = -1.1; inc = -2.3; zu = -.25; } else { const k = a.attacco; u = -.45 - s * .25 * q - k * .7; eu = -1.05 + k * .9; inc = -1.35 + k * 2.1; } }
-    if (a.suona) { u = -1.0; eu = -1.55; w = -1.1; ew = -1.5; zu = .32; zw = -.32; }
-    a.bd.rotation.set(u, 0, zu); a.ad.rotation.x = eu; a.bs.rotation.set(w, 0, zw); a.as.rotation.x = ew; a.pugno.rotation.x = inc - u - eu;
-    if (a.seduto) { a.gd.rotation.set(-1.35, 0, -.55); a.gs.rotation.set(-1.35, 0, .55); a.sd.rotation.x = a.ss.rotation.x = 1.25; a.bd.rotation.set(-.55, 0, 0); a.bs.rotation.set(-.55, 0, 0); a.ad.rotation.x = a.as.rotation.x = -.9; dentro.position.y = -.93 * sc; }
-  };
-  return a;
+// ---------- persone in 2.5D: figure della tavola (js/figure.js) che si girano verso chi guarda
+// viste: f fronte, l lato (verso destra), s spalle; f0/f1, l1, s1 passo; a0/a1 attacco; g, gl, gs in sella; b/p busto a bocca chiusa/aperta
+const materiaFigura = {}, vive = new Set(), arma = k => { const g = new THREE.Group(); for (const p in RIG[k].parti) { if (p === 't') continue; const o = G.pezzo(maglia(k, p, G.qualita === 'bassa' ? 1 : 0), materia); o.geoB = maglia(k, p, 1); g.add(o); } return g; };
+// ombra morbida dove poggiano i piedi
+const orma = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), d = x.createRadialGradient(32, 32, 2, 32, 32, 31); d.addColorStop(0, 'rgba(12,8,10,.62)'); d.addColorStop(.55, 'rgba(12,8,10,.30)'); d.addColorStop(1, 'rgba(12,8,10,0)'); x.fillStyle = d; x.fillRect(0, 0, 64, 64); return { g: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m: new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }) }; })();
+function figura(nome) {
+  if (materiaFigura[nome]) return materiaFigura[nome]; const F = FIGURE[nome], t = new THREE.Texture(), im = new Image(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; im.onload = () => { if (G.qualita === 'bassa') { const c = document.createElement('canvas'); c.width = F.L / 2; c.height = F.A / 2; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); t.image = c; } else t.image = im; t.needsUpdate = true; F.img = ''; }; im.src = F.img;
+  const m = G.materiale({ map: t, alphaTest: .5, side: THREE.DoubleSide }, { chiave: 'figura', vertice: 'float hh=uv2y; transformed.x*=1.+.010*sin(uTempo*1.7+w0.x*3.+w0.z)*smoothstep(.35,.7,hh)*smoothstep(1.,.75,hh); transformed.y+=.006*sin(uTempo*1.7+w0.x*3.+w0.z)*smoothstep(.3,.8,hh);', pV: 'attribute float uv2y;', colore: 'diffuseColor.rgb*=1.12;' });
+  const geo = {}; for (const k in F.q) for (const sp of [0, 1]) { const q = F.q[k], [x, y, w, h] = q.r, W = w * q.k, H = h * q.k, g = new THREE.PlaneGeometry(W, H, 8, 12), p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, c = q.c, Y = new Float32Array(p.count); for (let i = 0; i < p.count; i++) { const a = u.getX(i), b = u.getY(i), px = (a * w - c) * q.k * (sp ? -1 : 1), cu = (px / W) * 2; Y[i] = k === 'b' || k === 'p' ? 0 : b; p.setXYZ(i, px, b * H + (q.y || 0), (1 - cu * cu) * .05); const nn = new V3(cu * .75, .18, 1).normalize(); n.setXYZ(i, nn.x, nn.y, nn.z); u.setXY(i, (x + a * w) / F.L, 1 - (y + (1 - b) * h) / F.A); } if (sp) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } } g.setAttribute('uv2y', new THREE.BufferAttribute(Y, 1)); g.setAttribute('aMateria', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2)); g.userData = {}; geo[k + (sp ? 'm' : '')] = g; }
+  return materiaFigura[nome] = { m, geo, F };
 }
+function persona(nome) {
+  const { m, geo, F } = figura(nome), g = new THREE.Group(), dentro = new THREE.Group(), quadro = new THREE.Group(), a = { tipo: nome, g, dentro, quadro, h: F.h, m: lampo(), parla: 0, passo: 0, fase: Math.random() * 6, attacco: 0, vista: 'f', verso: 0, t: 0, arma: { visible: true } }, q = {}; g.add(dentro); dentro.add(quadro); for (const k in geo) { const o = G.pezzo(geo[k], m, k[0] !== 'b' && k[0] !== 'p'); o.visible = false; quadro.add(o); q[k] = o; } a.pezzi = q; a.orma = G.pezzo(orma.g, orma.m, false); a.orma.position.y = .035; a.orma.scale.set(F.h * .62, 1, F.h * .46); g.add(a.orma);
+  if (nome === 'betulla') { a.arma = arma('bastone'); a.arma.position.set(-.40, .95, .06); quadro.add(a.arma); } const testa = new V3(0, F.testa, 0); a.testaMondo = v => dentro.localToWorld((v || new V3()).copy(testa).setY(testa.y - (a.seduto ? F.sella || 0 : 0)));
+  a.anima = (t, dt, vel = 0) => {
+    t += a.fase; a.t = t; a.vel = vel; a.passo += vel * dt * 1.55 / (F.h / 1.82); a.attacco = Math.max(0, a.attacco - dt * 2.4); const k = Math.min(1, vel / 2.6), p = a.passo; dentro.position.y = Math.abs(Math.sin(p * 2)) * .045 * k; dentro.rotation.set(0, 0, 0);
+    quadro.rotation.z = Math.sin(p * 2) * .022 * k + Math.sin(t * .8) * .006 + (a.parla ? Math.sin(t * 2.6) * .018 : 0); quadro.scale.y = 1 + (a.parla ? Math.abs(Math.sin(t * 5.1)) * .008 : 0);
+  }; vive.add(a); return a;
+}
+// da che parte lo guarda la macchina da presa? si chiama un istante prima di disegnare
+function guarda(cam, primo) {
+  for (const a of vive) {
+    let o = a.g, yaw = 0, ok = true; while (o) { if (!o.visible) ok = false; yaw += o.rotation.y; if (!o.parent) break; o = o.parent; } if (!o.isScene) { if ((a.via = (a.via || 0) + 1) > 1200) vive.delete(a); continue; } a.via = 0; if (!ok) continue;
+    a.g.getWorldPosition(vW); let r = Math.atan2(cam.position.x - vW.x, cam.position.z - vW.z) - yaw; r = Math.atan2(Math.sin(r), Math.cos(r)); a.quadro.rotation.y = r; const R = Math.abs(r), q = a.pezzi, is = .10; let v = a.vista; if (v === 'f' ? R > .80 + is : v === 's' ? R < 2.35 - is : R < .80 - is || R > 2.35 + is) v = R < .80 ? 'f' : R > 2.35 ? 's' : 'l'; a.vista = v; if (Math.abs(r) > .06) a.verso = r > 0 ? 'm' : '';
+    let k = v, sp = v === 'l' ? a.verso : ''; const bocca = a.parla && Math.sin(a.t * 11) + Math.sin(a.t * 7.3) * .8 > -.1;
+    if (primo && primo.includes(a) && q.b) { k = bocca ? 'p' : 'b'; sp = a.verso; }
+    else if (a.seduto && q.g) k = v === 'f' ? 'g' : v === 'l' ? 'gl' : 'gs';
+    else if (q.f1) { const armato = a.arma.visible; if (a.carica && v !== 's') { k = 'a0'; sp = a.verso; } else if (a.attacco > .15 && v !== 's') { k = 'a1'; sp = a.verso; } else if (a.vel > .3) { const due = Math.sin(a.passo * 2) > 0; k = v === 'f' ? (due ? 'f1' : 'f0') : v === 'l' ? (due ? 'l1' : 'l') : due ? 's1' : 's'; } else if (v === 'f') k = armato ? 'f0' : 'f'; }
+    if (a.arma.children) a.arma.scale.setScalar(primo && primo.includes(a) ? .0001 : 1);
+    a.orma.visible = !a.seduto && Math.abs(a.dentro.rotation.x) < .5; k += sp; if (a.ora !== k) { if (a.ora) q[a.ora].visible = false; q[k].visible = true; a.ora = k; }
+  }
+}
+const vW = new V3();
 
 // ---------- quadrupedi: zampe in due pezzi, mandibola, coda
 const TINTE = { branco: ['lupo', [.50, .42, .38]] };
@@ -86,5 +90,5 @@ function inMano() {
   { const u = asse(f('flauto'), [-.20, .02, -.20], [1.02, 0, .12]); pezzo(u, 'flauto', [0, 0, 0], [0, 0, 0], 1.2); mano(u, [0, -.07, 0], [-.7, .35, 0]); mano(u, [0, .07, 0], [-.7, -.35, 0], true); }
   g.parti = q; return g;
 }
-window.Animali = { crea: n => { const a = RIG[n] && RIG[n].tipo === 'persona' ? persona(n) : bestia(n); G.registra(a.g, a.h * 1.15 + (a.lungo || 0) * 1.6, a.m.emissive); return a; }, inMano, gFreccia, gLancia, gRete, materia };
+window.Animali = { crea: n => { const a = FIGURE[n] ? persona(n) : bestia(n); G.registra(a.g, a.h * 1.15 + (a.lungo || 0) * 1.6, a.m.emissive); return a; }, inMano, gFreccia, gLancia, gRete, materia, guarda };
 })();

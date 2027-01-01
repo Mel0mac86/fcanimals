@@ -1,4 +1,4 @@
-"""Scolpisce personaggi, animali e armi secondo la tavola di riferimento e scrive js/modelli.js.
+"""Scolpisce animali e armi secondo la tavola di riferimento e scrive js/modelli.js.
 
   pip install numpy scikit-image fast-simplification
   python strumenti/scolpisci.py [nome ...]      (senza nomi rifa' tutto; le parti gia' fatte restano in strumenti/.sculture)
@@ -7,9 +7,9 @@ import base64, json, pathlib, pickle, sys, time
 from multiprocessing import Pool
 import numpy as np
 RADICE = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(RADICE / 'strumenti'))
-import persone, bestie, armi
+import bestie, armi
 CASSA = RADICE / 'strumenti/.sculture'
-TUTTI = {**persone.LAVORI, **bestie.LAVORI, **armi.LAVORI}
+TUTTI = {**bestie.LAVORI, **armi.LAVORI}
 
 def uno(nome):
     t = time.time(); r = TUTTI[nome](); CASSA.mkdir(exist_ok=True); pickle.dump(r, open(CASSA / f'{nome}.pkl', 'wb'))
