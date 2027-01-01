@@ -21,6 +21,8 @@ const SENTIERI = [
   ['villaggio', 'lupi', [-84, 22], 'bosco'], ['villaggio', [40, 66], 'radura', [92, 50], 'acque'],
   ['villaggio', [26, 22], [44, -10], 'prigione', [74, -72], 'ghiaccio'], ['bosco', [-104, -52], [-78, -92], 'cerchio'], ['ghiaccio', [44, -130], [6, -128], 'cerchio']
 ].map(s => s.map(p => typeof p === 'string' ? [LUOGHI[p].x, LUOGHI[p].z] : p));
+const POZZE = [[-9, 5, 3.6], [-3, 10, 2.6], [6, 9, 3], [-12, -5, 2.4]];
+const inPozza = (x, z, m = .9) => POZZE.some(([a, b, r]) => Math.hypot(x - LUOGHI.acque.x - a, z - LUOGHI.acque.z - b) < r + m);
 const LAGO = { x: 4, z: 138, a: 78, b: 50 };
 const FIUME = [[16, -150], [20, -104], [8, -72], [-14, -44], [-20, -12], [-12, 18], [-34, 34], [-30, 64], [-26, 96], [-14, 118]];
 const GUADI = [[-32, 50, 9], [14, -129, 12], [-14, -28, 8]];   // passaggi a piedi
@@ -101,7 +103,7 @@ function crea(scena, leggero) {
     const p = g.attributes.position, w = new Float32Array(p.count * 4);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i), y = griglia[i]; p.setY(i, y); let calpesto = 0; for (const k of ['villaggio', 'bosco', 'acque', 'prigione', 'cerchio']) { const l = LUOGHI[k]; calpesto = Math.max(calpesto, liscia(l.r * .62, l.r * .2, Math.hypot(x - l.x, z - l.z)) * .62); }
-      const nv = neve(x, y, z), q = [Math.max(liscia(4, 1, distSentiero(x, z)), calpesto * (1 - nv)), nv, Math.max(liscia(5.5, 2, distFiume(x, z)), liscia(2.4, 1, y)), Math.min(1, liscia(.4, .68, frattale(x * .06, z * .06)) * .75 + liscia(75, 20, Math.hypot(x + 105, z)) * .55)];
+      const nv = neve(x, y, z), q = [Math.max(liscia(4, 1, distSentiero(x, z)), calpesto * (1 - nv)), nv, Math.max(liscia(5.5, 2, distFiume(x, z)), liscia(2.4, 1, y), inPozza(x, z, 2) ? 1 : 0), Math.min(1, liscia(.4, .68, frattale(x * .06, z * .06)) * .75 + liscia(75, 20, Math.hypot(x + 105, z)) * .55)];
       q.forEach((v, k) => { w[i * 4 + k] = v; suolo[i * 4 + k] = Math.max(0, Math.min(255, v * 255)); });
     }
     g.setAttribute('aSuolo', new THREE.BufferAttribute(w, 4)); g.computeVertexNormals(); scena.add(ombra(new THREE.Mesh(g, G.terreno()), false));
@@ -149,16 +151,18 @@ function crea(scena, leggero) {
   // ----- forme
   const sfera = new THREE.IcosahedronGeometry(1, 2), pallina = new THREE.IcosahedronGeometry(1, 0), cono = new THREE.ConeGeometry(1, 1, 8), cil = new THREE.CylinderGeometry(1, 1, 1, 8), cubo = new THREE.BoxGeometry(1, 1, 1), tronco = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n);
   const bozza = (g, f) => { const k = g.clone(), p = k.attributes.position; for (let i = 0; i < p.count; i++) { const a = 1 + (grana(p.getX(i) * 2.3 + 50, p.getY(i) * 2.3 + p.getZ(i) * 1.7 + 50) - .5) * f; p.setXYZ(i, p.getX(i) * a, p.getY(i) * a, p.getZ(i) * a); } const u = k.index ? k.toNonIndexed() : k; u.computeVertexNormals(); return u; };
-  const ciuffo = bozza(new THREE.IcosahedronGeometry(1, 1), .7), masso = (() => { const g = new THREE.IcosahedronGeometry(1, G.qualita === 'bassa' ? 2 : 4), p = g.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = grana(v.x * 1.5 + 50, v.y * 1.5 + v.z * 1.1 + 50), b = grana(v.x * 3.4 + 20, v.z * 3.4 - v.y * 2 + 20), c = grana(v.y * 7 + 30, v.x * 6 + v.z * 5 + 30), d = Math.max(Math.abs(v.x + v.y * .3), Math.abs(v.z - v.y * .2) * 1.04, Math.abs(v.y) * 1.1); v.multiplyScalar((.56 + .5 / Math.max(.62, d) * .55) * (.78 + a * .5 + b * .2 + c * .07)); p.setXYZ(i, v.x, v.y, v.z); } return G.smussa(g); })(), unico = p => fondi(p.map(([g, m]) => [g, '#fff', m]));
+  const ciuffo = bozza(new THREE.IcosahedronGeometry(1, 1), .7), masso = (() => { const g = new THREE.IcosahedronGeometry(1, G.qualita === 'bassa' ? 2 : 4), p = g.attributes.position, v = new V3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = grana(v.x * 1.5 + 50, v.y * 1.5 + v.z * 1.1 + 50), b = grana(v.x * 3.4 + 20, v.z * 3.4 - v.y * 2 + 20), c = grana(v.y * 7 + 30, v.x * 6 + v.z * 5 + 30), d = Math.max(Math.abs(v.x + v.y * .3), Math.abs(v.z - v.y * .2) * 1.04, Math.abs(v.y) * 1.1); v.multiplyScalar((.56 + .5 / Math.max(.62, d) * .55) * (.78 + a * .5 + b * .2 + c * .07)); p.setXYZ(i, v.x, v.y, v.z); } return G.smussa(g); })(), ciottolo = bozza(new THREE.IcosahedronGeometry(.8, 1), .5), unico = p => fondi(p.map(([g, m]) => [g, '#fff', m]));
 
   // ----- vegetazione
   const inLuogo = (x, z, k = .95) => Object.values(LUOGHI).some(l => Math.hypot(x - l.x, z - l.z) < l.r * k);
   const pendenza = (x, z) => Math.hypot(quota(x + 1, z) - quota(x - 1, z), quota(x, z + 1) - quota(x, z - 1)) / 2;
   const libero = (x, z, m = 3.2) => quota(x, z) > 1.6 && distSentiero(x, z) > m && distFiume(x, z) > 4.5 && !inLuogo(x, z) && pendenza(x, z) < .9;
-  function semina(n, dove, parti, scala, raggio, alt, area = 205) {
+  const lontani = []; // zone di piante piccole, da nascondere oltre una certa distanza
+  function semina(n, dove, parti, scala, raggio, alt, area = 205, oltre = 0) {
     const posti = []; let t = 0; while (posti.length < n && t++ < n * 40) { const x = caso(-area, area), z = caso(-area, area); if (dove(x, z)) posti.push([x, z, caso(...scala), caso(6.28)]); }
-    const o = new THREE.Object3D();
-    for (const [geo, mat, dai = true, vario = .16] of parti) { const im = new THREE.InstancedMesh(geo, mat, posti.length); posti.forEach(([x, z, s, r], i) => { o.position.set(x, quota(x, z) - .12, z); o.rotation.y = r; o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, C('#fff').offsetHSL(0, 0, -((i * .618) % 1) * vario)); }); im.castShadow = dai; im.receiveShadow = true; im.frustumCulled = false; scena.add(im); }
+    // a zone di 76 m: la scheda grafica salta quelle fuori vista (anche per le ombre) e quelle troppo lontane
+    const o = new THREE.Object3D(), zone = new Map(); posti.forEach((q, i) => { const k = Math.floor((q[0] + 230) / 76) + ',' + Math.floor((q[1] + 230) / 76); zone.has(k) ? zone.get(k).push(i) : zone.set(k, [i]); });
+    for (const [geo, mat, dai = true, vario = .16] of parti) for (const ids of zone.values()) { const im = new THREE.InstancedMesh(geo, mat, ids.length); ids.forEach((i, n) => { const [x, z, s, r] = posti[i]; o.position.set(x, quota(x, z) - .12, z); o.rotation.y = r; o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(n, o.matrix); im.setColorAt(n, C('#fff').offsetHSL(0, 0, -((i * .618) % 1) * vario)); }); im.castShadow = dai; im.receiveShadow = true; im.computeBoundingSphere(); im.boundingSphere.radius += 1.5; if (oltre) lontani.push({ im, c: im.boundingSphere.center, d: oltre + im.boundingSphere.radius }); scena.add(im); }
     if (raggio) posti.forEach(([x, z, s]) => blocca(x, z, raggio * s, alt * s)); return posti;
   }
   const k = G.qualita === 'bassa' ? .5 : G.qualita === 'media' ? .8 : 1, freddo = (x, z) => neve(x, quota(x, z), z), vc = (o = {}) => ({ vertexColors: true, ...o });
@@ -168,16 +172,16 @@ function crea(scena, leggero) {
   [['#d98f1a', 105], ['#b9501a', 75], ['#b5a02a', 60]].forEach(([c, n], i) => semina(n * k | 0, (x, z) => bosco(x, z) && (x < -20 || grana(x * .04, z * .04) > .55), [[chioma[i % 2], G.fronda(fogl, { color: c }, .07), true, .22], [tronchi, matBetulla]], [.85, 1.55], .28, 6));
   const gAb = G.abete(8.6, 2.5, alta ? 17 : 9), legnoA = G.corteccia({ color: '#4a3528' });
   semina(190 * k | 0, (x, z) => libero(x, z) && freddo(x, z) < .35, [[gAb, G.fronda(G.ramoAbete(false), { color: '#5d7a50' }, .035), true, .25], [tronco(.05, .25, 8.2, 8).translate(0, 4, 0), legnoA]], [.75, 1.75], .32, 6); semina(160 * k | 0, (x, z) => libero(x, z) && freddo(x, z) > .5, [[gAb, G.fronda(G.ramoAbete(true), { color: '#c3d0d8' }, .02), true, .12], [tronco(.05, .25, 8.2, 8).translate(0, 4, 0), legnoA]], [.75, 1.85], .32, 6);
-  semina(260 * k | 0, (x, z) => libero(x, z, 2.4) && freddo(x, z) < .4, [[G.carte([{ c: [0, .4, 0], r: [.75, .5, .75], n: alta ? 24 : 12, s: .75 }, { c: [.6, .28, .3], r: [.4, .3, .4], n: 9, s: .55 }]), G.fronda(G.cespo(), { color: '#9c3a22' }, .04), true, .3]], [.6, 1.5]);
+  semina(260 * k | 0, (x, z) => libero(x, z, 2.4) && freddo(x, z) < .4, [[G.carte([{ c: [0, .4, 0], r: [.75, .5, .75], n: alta ? 24 : 12, s: .75 }, { c: [.6, .28, .3], r: [.4, .3, .4], n: 9, s: .55 }]), G.fronda(G.cespo(), { color: '#9c3a22' }, .04), true, .3]], [.6, 1.5], 0, 0, 205, 120);
   const mR = G.roccia(), mRn = G.roccia({ neve: 1, color: '#7d8490' });
   semina(200 * k | 0, (x, z) => quota(x, z) > -1 && distSentiero(x, z) > 4 && !inLuogo(x, z, 1.05) && pendenza(x, z) < .9 && freddo(x, z) < .5, [[masso, mR]], [.5, 3], .85, .8);
   semina(120 * k | 0, (x, z) => distSentiero(x, z) > 4 && !inLuogo(x, z, 1.05) && pendenza(x, z) < .9 && freddo(x, z) > .6, [[masso, mRn]], [.6, 3.2], .85, .9);
-  semina(420 * k | 0, (x, z) => (distFiume(x, z) > 2.2 && distFiume(x, z) < 5 && quota(x, z) > .5), [[masso, mR, false]], [.12, .42]);
+  semina(420 * k | 0, (x, z) => (distFiume(x, z) > 2.2 && distFiume(x, z) < 5 && quota(x, z) > .5), [[G.smussa(ciottolo), mR, false]], [.15, .5], 0, 0, 205, 45);
   {
     const filo = new THREE.BufferGeometry(), P = [], Nn = [], Kc = []; for (let i = 0; i < 9; i++) { const a = caso(6.28), x = caso(-.35, .35), z = caso(-.35, .35), w = .03, h = caso(.35, .85), ox = caso(-.25, .25), oz = caso(-.25, .25); P.push(x - Math.cos(a) * w, 0, z - Math.sin(a) * w, x + Math.cos(a) * w, 0, z + Math.sin(a) * w, x + ox, h, z + oz); Nn.push(0, 1, 0, 0, 1, 0, 0, 1, 0); Kc.push(.3, .3, .3, .3, .3, .3, 1.15, 1.1, 1); }
     filo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); filo.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); filo.setAttribute('color', new THREE.Float32BufferAttribute(Kc, 3));
     const mF = (c, v) => G.materiale({ color: c, side: THREE.DoubleSide, vertexColors: true }, { chiave: 'filo' + v, vertice: `transformed.x+=sin(uTempo*1.7+w0.x*.35+w0.z*.2)*${v.toFixed(3)}*max(0.,position.y);`, normale: 'normal=normalize(vNormal);', fine: 'float tr=pow(max(dot(normalize(vPM-cameraPosition),uSoleN),0.),3.)*(1.-uNotteN); outgoingLight+=diffuseColor.rgb*tr*.8;' });
-    for (const [c, n] of [['#6f6a26', 4200], ['#8a5a1e', 3600], ['#5c3a1c', 1500]]) semina(n * k | 0, (x, z) => quota(x, z) > 1.2 && distSentiero(x, z) > 1.8 && distFiume(x, z) > 3 && freddo(x, z) < .3, [[filo, mF(c, .2), false]], [.7, 1.6], 0, 0, 175);
+    for (const [c, n] of [['#6f6a26', 4200], ['#8a5a1e', 3600], ['#5c3a1c', 1500]]) semina(n * k | 0, (x, z) => quota(x, z) > 1.2 && !inPozza(x, z) && distSentiero(x, z) > 1.8 && distFiume(x, z) > 3 && freddo(x, z) < .3, [[filo, mF(c, .2), false]], [.7, 1.6], 0, 0, 175, G.qualita === 'alta' ? 70 : 45);
     semina(520 * k | 0, (x, z) => (nelLago(x, z) < 1.12 && quota(x, z) > -.3 && quota(x, z) < 1.3), [[fondi(Array.from({ length: 12 }, (_, i) => i % 4 ? [new THREE.ConeGeometry(.022, 1, 4), '#8d8344', M(caso(-.45, .45), .9, caso(-.45, .45), 1, caso(1.5, 2.6), 1, caso(-.16, .16), 0, caso(-.16, .16))] : [cil, '#4b2d1a', M(caso(-.3, .3), 1.7, caso(-.3, .3), .035, .26, .035)])), frasca({ vertexColors: true }, .06), false]], [.8, 1.3]);
   }
 
@@ -194,8 +198,8 @@ function crea(scena, leggero) {
   // ----- fuochi
   const fuochi = [];
   function fuoco(x, z, scala = 1, acceso = true, y = quota(x, z), base = true) {
-    if (base) { const p = []; for (let i = 0; i < 9; i++) p.push([pallina, i % 2 ? PIETRA : '#6f6e74', M(Math.cos(i * .698) * .95, .08, Math.sin(i * .698) * .95, .27, .22, .27)]); for (let i = 0; i < 4; i++) p.push([cil, CARBONE, M(0, .22, 0, .09, 1.3, .09, 0, i * .8, 1.35)]); posa(p, x, z, 0, y).scale.setScalar(Math.max(1, scala * .8)); }
-    const g = new THREE.Group(), a = new THREE.Mesh(G.gFiamma, G.fiamma()); a.frustumCulled = false; g.add(a); g.position.set(x, y + .12, z); scena.add(g); const f = { x, z, y, g, scala, acceso }; fuochi.push(f); return f;
+    let sotto = null; if (base) { const p = []; for (let i = 0; i < 9; i++) p.push([pallina, i % 2 ? PIETRA : '#6f6e74', M(Math.cos(i * .698) * .95, .08, Math.sin(i * .698) * .95, .27, .22, .27)]); for (let i = 0; i < 4; i++) p.push([cil, CARBONE, M(0, .22, 0, .09, 1.3, .09, 0, i * .8, 1.35)]); sotto = posa(p, x, z, 0, y); sotto.scale.setScalar(Math.max(1, scala * .8)); }
+    const g = new THREE.Group(), a = new THREE.Mesh(G.gFiamma, G.fiamma()); a.frustumCulled = false; g.add(a); g.position.set(x, y + .12, z); scena.add(g); const f = { x, z, y, g, scala, acceso, sotto }; fuochi.push(f); return f;
   }
   animati.push(t => fuochi.forEach((f, i) => { f.g.visible = f.acceso && f.scala > 0; if (!f.g.visible) return; const o = t * 9 + i * 7; f.g.scale.set(f.scala * (1 + Math.sin(o * 1.3) * .08), f.scala * (1 + Math.sin(o) * .14 + Math.sin(o * 2.3) * .08), f.scala); }));
   // vaso della brace
@@ -222,7 +226,7 @@ function crea(scena, leggero) {
   { const l = LUOGHI.prigione; tenda(l.x - 7, l.z - 4, 1.2); fuoco(l.x + 1, l.z + 3); stendardo(l.x + 8, l.z + 4); S.gabbia = posa([...Array.from({ length: 14 }, (_, i) => [cil, LEGNO, M(Math.cos(i * .449) * 1.5, 1.2, Math.sin(i * .449) * 1.5, .07, 2.6, .07)]), [new THREE.TorusGeometry(1.5, .07, 5, 14), PELLE, M(0, 2.1, 0, 1, 1, 1, Math.PI / 2)]], l.x + 4, l.z - 5); S.gabbiaMuri = [blocca(l.x + 4, l.z - 5, 1.7, 3)]; }
   // ----- acque calde e grotta dipinta
   {
-    const l = LUOGHI.acque; S.pozze = [[-9, 5, 3.6], [-3, 10, 2.6], [6, 9, 3], [-12, -5, 2.4]].map(([dx, dz, r]) => { const x = l.x + dx, z = l.z + dz; posa([[new THREE.CylinderGeometry(1, 1, 1, 40), '#3fa9a6', M(0, .12, 0, r, .1, r)], [new THREE.CylinderGeometry(1, 1, 1, 40), '#1d7f8c', M(0, .135, 0, r * .72, .1, r * .72)], [new THREE.CylinderGeometry(1, 1, 1, 40), '#0f5566', M(0, .15, 0, r * .42, .1, r * .42)], ...Array.from({ length: 15 }, (_, i) => [masso, i % 3 ? '#c9a27a' : '#dcc7a4', M(Math.cos(i * .42) * r, .08, Math.sin(i * .42) * r, .5, .32, .5)])], x, z); return new V3(x, quota(x, z) + .3, z); });
+    const l = LUOGHI.acque; S.pozze = POZZE.map(([dx, dz, r]) => { const x = l.x + dx, z = l.z + dz; posa([[new THREE.CylinderGeometry(1, 1, 1, 40), '#3fa9a6', M(0, .12, 0, r, .1, r)], [new THREE.CylinderGeometry(1, 1, 1, 40), '#1d7f8c', M(0, .135, 0, r * .72, .1, r * .72)], [new THREE.CylinderGeometry(1, 1, 1, 40), '#0f5566', M(0, .15, 0, r * .42, .1, r * .42)], ...Array.from({ length: 15 }, (_, i) => [masso, i % 3 ? '#c9a27a' : '#dcc7a4', M(Math.cos(i * .42) * r, .08, Math.sin(i * .42) * r, .5, .32, .5)])], x, z); return new V3(x, quota(x, z) + .3, z); });
     { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const tx = new THREE.CanvasTexture(c);
       S.pozze.forEach((p, k) => { for (let i = 0; i < 5; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false })), f = i / 5 + k * .13, ax = caso(-1.6, 1.6), az = caso(-1.6, 1.6); scena.add(m); animati.push(t => { const u = (t * .13 + f) % 1; m.position.set(p.x + ax + Math.sin(t * .5 + f * 9) * .5, p.y + u * 4.2, p.z + az); m.scale.setScalar(1.4 + u * 3.6); m.material.opacity = Math.sin(u * Math.PI) * mix(.6, .16, U.uNotte.value); }); } }); }
     const rocce = [[-7, -12, 4.5, 7], [-4.5, -17, 4.5, 8], [1, -20, 5, 9], [7, -18, 5, 8], [10, -12, 4.5, 7], [-8, -7, 2.6, 4], [11.5, -6.5, 2.8, 4.5]]; for (const [dx, dz, r, h] of rocce) { posa([[masso, '#8d7f79', M(0, h * .3, 0, r * 1.1, h * .8, r * 1.1)]], l.x + dx, l.z + dz, dx); blocca(l.x + dx, l.z + dz, r * .82, 20); }
@@ -266,7 +270,7 @@ function crea(scena, leggero) {
   function risolvi(p, r, piedi) { for (const o of ostacoli) { const dx = p.x - o.x, dz = p.z - o.z, R = o.r + r, d2 = dx * dx + dz * dz; if (d2 < R * R && piedi < o.y1 - .3) { const d = Math.sqrt(d2) || .01; p.x = o.x + dx / d * R; p.z = o.z + dz / d * R; } } }
   const colpisce = (x, y, z) => { if (y < quota(x, z)) return true; for (const o of ostacoli) if (y < o.y1 && (x - o.x) ** 2 + (z - o.z) ** 2 < o.r * o.r) return true; return false; };
   function vede(a, b) { const d = a.distanceTo(b), n = Math.ceil(d / 1.2); for (let i = 1; i < n; i++) { const t = i / n; if (colpisce(mix(a.x, b.x, t), mix(a.y, b.y, t), mix(a.z, b.z, t))) return false; } return true; }
-  return { U, S, capanne, fuochi, nodi, pietre, ostacoli, risolvi, colpisce, vede, matC, blocca, aggiorna(t, dt, cam) { U.uTempo.value = t; cielo.position.copy(cam.position); segui(cam); animati.forEach(f => f(t, dt)); } };
+  return { U, S, capanne, fuochi, nodi, pietre, ostacoli, risolvi, colpisce, vede, matC, blocca, falo(x, z) { const f = fuoco(x, z, 1.1); f.mio = true; const m = fuochi.filter(q => q.mio); if (m.length > 3) { const v = m[0]; scena.remove(v.g); scena.remove(v.sotto); fuochi.splice(fuochi.indexOf(v), 1); } return f; }, aggiorna(t, dt, cam) { U.uTempo.value = t; cielo.position.copy(cam.position); segui(cam); const c = cam.position; for (const q of lontani) q.im.visible = (q.c.x - c.x) ** 2 + (q.c.z - c.z) ** 2 < q.d * q.d; animati.forEach(f => f(t, dt)); } };
 }
 window.Mondo = { crea, quota, LUOGHI, SENTIERI, LATO, griglia, CELLE, LAGO, FIUME, distSentiero, distFiume, neve, fondi, M, caso, liscia, mix };
 })();

@@ -1,7 +1,8 @@
 // Voci (mp3), effetti e musica (sintetizzati: nessun campione esterno).
 (() => {
 const B = COPIONE.battute;
-const opz = { sottotitoli: true, grandi: false, voci: 1, musica: .5, effetti: .7, sens: 1, inverti: false };
+const opz = { sottotitoli: true, grandi: false, voci: 1, musica: .5, effetti: .7, sens: 1, inverti: false, scossa: 1, calma: false };
+if (matchMedia('(prefers-reduced-motion:reduce)').matches) { opz.scossa = .2; opz.calma = true; }
 try { Object.assign(opz, JSON.parse(localStorage.getItem('preistoria-opzioni') || '{}')); } catch {}
 const salvaOpz = () => { try { localStorage.setItem('preistoria-opzioni', JSON.stringify(opz)); } catch {} };
 
@@ -49,11 +50,12 @@ function avvia() {
   ambiente(); setInterval(musica, 90); regola();
 }
 const regola = () => { if (ac) gFx.gain.value = opz.effetti; };
-function tono(f, dur, { tipo = 'sine', vol = .2, a = .004, f2, q = 0, dest = gFx } = {}) {
-  const t = ac.currentTime + q, o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+let uscita = null, stona = 1; // uscita: pan del suono in corso; stona: piccola variazione, per non sentire mai due colpi identici
+function tono(f, dur, { tipo = 'sine', vol = .2, a = .004, f2, q = 0, dest = uscita || gFx } = {}) {
+  const t = ac.currentTime + q, o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; if (dest !== gMu) { f *= stona; f2 = f2 && f2 * stona; } o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g).connect(dest); o.start(t); o.stop(t + dur + .05);
 }
-function soffio(dur, { f = 1000, f2, Q = 1, vol = .3, tipo = 'bandpass', q = 0, a = .005, dest = gFx } = {}) {
+function soffio(dur, { f = 1000, f2, Q = 1, vol = .3, tipo = 'bandpass', q = 0, a = .005, dest = uscita || gFx } = {}) {
   const t = ac.currentTime + q, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = rumore; s.loop = true; b.type = tipo; b.Q.value = Q; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + dur);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(b).connect(g).connect(dest); s.start(t, Math.random()); s.stop(t + dur + .05);
 }
@@ -67,7 +69,9 @@ const FX = {
   ringhio(v = 1) { tono(95, .5, { tipo: 'sawtooth', f2: 70, vol: .22 * v, a: .06 }); soffio(.5, { f: 320, vol: .25 * v, a: .08 }); }, ruggito(v = 1) { tono(85, 1.1, { tipo: 'sawtooth', f2: 42, vol: .4 * v, a: .12 }); soffio(1.1, { f: 420, f2: 160, vol: .6 * v, a: .12 }); }, ululato(v = 1) { const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(270, t); o.frequency.linearRampToValueAtTime(560, t + .5); o.frequency.setValueAtTime(560, t + 1.1); o.frequency.linearRampToValueAtTime(350, t + 2.3); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.13 * v, t + .4); g.gain.linearRampToValueAtTime(0, t + 2.4); o.connect(g).connect(gFx); o.start(t); o.stop(t + 2.5); },
   fiamma() { soffio(1.1, { f: 500, f2: 1400, vol: .6, a: .15 }); }, scioglie() { soffio(.5, { tipo: 'highpass', f: 3200, vol: .14, a: .1 }); }, corno() { [0, .02].forEach(d => tono(98 + d * 60, 2.1, { tipo: 'sawtooth', vol: .13, a: .3 })); }, avviso() { tono(440, .1, { tipo: 'triangle', vol: .16 }); tono(587, .14, { tipo: 'triangle', vol: .16, q: .1 }); }
 };
-const fx = new Proxy({}, { get: (_, n) => (...a) => { if (ac && ac.state === 'running') FX[n](...a); } });
+const INTONATI = new Set(['nota', 'festa', 'avviso', 'costruito', 'corno']);
+const fx = new Proxy({}, { get: (_, n) => (...a) => { if (!ac || ac.state !== 'running') return; stona = INTONATI.has(n) ? 1 : 2 ** ((Math.random() - .5) * .2); try { FX[n](...a); } finally { stona = 1; } } });
+function da(pan, f) { if (!ac || !ac.createStereoPanner) return f(); const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(gFx); uscita = p; try { f(); } finally { uscita = null; setTimeout(() => p.disconnect(), 4000); } }
 
 // ---------- ambiente: vento, acqua, fuoco, grilli, uccelli
 const amb = {};
@@ -99,5 +103,5 @@ function musica() {
     passo++; prossimo += dur;
   }
 }
-window.Suono = { opz, salvaOpz, voce, fx, avvia, regola, ambientazione, stato, get ac() { return ac; } };
+window.Suono = { opz, salvaOpz, voce, fx, avvia, regola, ambientazione, stato, da, get ac() { return ac; } };
 })();

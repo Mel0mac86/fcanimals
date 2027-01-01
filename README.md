@@ -23,7 +23,8 @@ Apri `index.html` in un browser recente (non serve installare nulla), oppure:
 | T | sottotitoli sì o no |
 | Esc | pausa |
 
-Su telefono e tablet compaiono i comandi a schermo. I progressi si salvano da soli nel browser.
+Con un controller: levette per muoversi e guardare, grilletto destro per colpire, A salta, X agisce, Y cambia arma,
+B si accuccia, dorsali per compagno e cura, Select apre la sacca. Su telefono e tablet compaiono i comandi a schermo. I progressi si salvano da soli nel browser.
 
 ## Grafica
 
@@ -51,3 +52,5 @@ Dopo aver cambiato una battuta, rigenera la sua voce:
 - `js/suono.js`: voci, effetti e musica (sintetizzati al momento)
 - `js/gioco.js`: comandi, creature, costruzione, missioni, dialoghi
 - `js/three.min.js`: [three.js](https://threejs.org) 0.160.1 (MIT)
+- `.claude/skills/`: 12 guide per lo sviluppo di giochi da
+  [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) (Apache 2.0). Non servono per giocare
